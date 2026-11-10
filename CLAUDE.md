@@ -16,7 +16,7 @@ Portfolio JPEGs (`src/data/portfolio/*.jpg`) are stored in **Git LFS** — run `
 
 ## Architecture
 
-Personal portfolio site for Philippe LeSaux built with **Astro 6**.
+Personal portfolio site for Philippe LeSaux built with **Astro 7**.
 
 ### Component model
 

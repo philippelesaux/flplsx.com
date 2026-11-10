@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Personal portfolio site for Philippe LeSaux. Built with Astro 6, vanilla CSS, TypeScript.
+  Personal portfolio site for Philippe LeSaux. Built with Astro 7, vanilla CSS, TypeScript.
   No UI framework (no React, Vue, etc.) — all interactivity is Astro components + vanilla TS scripts.
 
   Specs describe ONLY user-observable behaviour: what a visitor sees, hears, or can do.
