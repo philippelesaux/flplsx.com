@@ -5,12 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev       # Start dev server at localhost:4321
-npm run build     # Type-check then build to ./dist/
+npm run dev       # Start dev server at localhost:4321 (alias: npm start)
+npm run build     # Type-check (astro check) then build to ./dist/
 npm run preview   # Preview production build locally
 npm run test      # Run Vitest (src/scripts/**/*.test.ts)
 npm run test:ui   # Run Vitest with browser UI
 ```
+
+Portfolio JPEGs (`src/data/portfolio/*.jpg`) are stored in **Git LFS** — run `git lfs pull` after cloning if images are missing.
 
 ## Architecture
 
@@ -22,13 +24,26 @@ Personal portfolio site for Philippe LeSaux built with **Astro 6**.
 - Interactivity logic lives in `src/scripts/<component>.ts` as a named factory function; the `.astro` `<script>` block imports and calls it — nothing else
 - See **Conventions → Client-side scripts** for the full pattern
 
-### Data flow for the gallery
+### Pages and layout
 
-Portfolio images are declared in `src/data/portfolio.json` and loaded via Astro Content Collections (`src/content.config.ts`). The `index.astro` page queries the collection and passes image metadata to `Hero.astro` and `PhotoGallery.astro` as props.
+- `src/layouts/BaseLayout.astro` — HTML shell, fonts, `NavigationBar`, `Footer`, and the scroll-aware nav script
+- `src/pages/index.astro` — home: `Hero` carousel + `PhotoGallery`
+- `src/pages/about.astro` — headshot, bio, contact (Instagram + copy-email button), and `Publications`
+
+### Content collections
+
+Defined in `src/content.config.ts` using the `file()` loader:
+
+| Collection  | Source                   | Images in            | Rendered by                          |
+|-------------|--------------------------|----------------------|--------------------------------------|
+| `portfolio` | `src/data/portfolio.json` | `src/data/portfolio/` | `index.astro` → `Hero`, `PhotoGallery` |
+| `press`     | `src/data/press.json`     | `src/data/press/`     | `Publications.astro` (on About page) |
+
+`index.astro` shuffles the portfolio, takes the first 5 for the hero, and pre-processes images with `getImage()` (1400px webp for hero/dialog display, 400px webp thumbnails) before passing them to `Hero.astro` (`heroImages`) and `PhotoGallery.astro` (`allImages`) as props.
 
 ### Styling
 
-Vanilla CSS with no framework dependencies. Three layers:
+Vanilla CSS with no framework dependencies. Fonts (Plus Jakarta Sans → `--font-body`, Fraunces → `--font-display`) are loaded via the Astro Fonts API in `astro.config.mjs` and injected with `<Font>` in `BaseLayout.astro`. Three CSS layers:
 
 - **`src/styles/tokens.css`** — CSS custom properties defining the full design token set (colors, spacing, type scale, letter-spacing). Single source of truth for all design values.
 - **`src/styles/global.css`** — Site-wide base styles: CSS reset, body, nav scroll states (`[data-nav].scrolled`, `[data-nav].hero-visible`), and nav name sizing. Imported in `BaseLayout.astro`.
@@ -36,7 +51,7 @@ Vanilla CSS with no framework dependencies. Three layers:
 
 Never hardcode a color, spacing, or typography value that exists in `tokens.css` — always reference the token variable (e.g. `var(--color-text)`, `var(--space-4)`).
 
-JS only toggles semantic class names (`.active`, `.visible`) — never style values directly.
+JS expresses state by toggling semantic class names (`.active`, `.visible`, `.open`, `.scrolled`) or data/ARIA attributes (`data-copied`, `aria-expanded`) — CSS does the styling. Inline styles are allowed only for values that must be computed at runtime and can't live in CSS (e.g. the mobile menu's `top` offset from nav height, per-element `view-transition-name` in the gallery).
 
 ### TypeScript
 
@@ -82,24 +97,31 @@ All client-side script logic lives in `src/scripts/<component>.ts`, not inline i
 **Factory pattern** — every script module exports a named `initX` function:
 
 ```ts
-// src/scripts/gallery.ts
-export function initGallery(root: HTMLElement): () => void {
+// src/scripts/contact.ts
+export function initContact(root: HTMLElement): () => void {
   const ac = new AbortController();
   const { signal } = ac;
 
-  root.addEventListener('click', handler, { signal });
+  const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy-email]');
+  if (!copyBtn) return () => ac.abort();
+
+  copyBtn.addEventListener('click', handler, { signal });
 
   return () => ac.abort();
 }
 ```
 
 ```astro
-<!-- PhotoGallery.astro -->
+<!-- about.astro -->
 <script>
-  import { initGallery } from '../scripts/gallery';
-  initGallery(document.querySelector('.gallery-grid')!);
+  import { initContact } from '../scripts/contact';
+  initContact(document.querySelector('[data-contact]')!);
 </script>
 ```
+
+Factories with no listeners (e.g. `initHero`, which runs a `setInterval`) return a teardown that clears whatever they started.
+
+Factories may take more than one root when they coordinate elements (e.g. `initGallery(gridEl, dialog)`, `initNavigation(navEl, menuEl, heroEl)`). Optional elements are typed `Element | null` and queried without `!`.
 
 **Why**: Injecting `root` instead of calling `document.querySelector` at module load time makes the script testable with Vitest + jsdom — tests pass in a controlled DOM tree.
 
@@ -107,11 +129,18 @@ export function initGallery(root: HTMLElement): () => void {
 
 ```
 src/scripts/
-  gallery.ts          ← implementation
-  gallery.test.ts     ← Vitest tests
-  navigation.ts
-  navigation.test.ts
+  contact.ts          ← copy-email button (About page)
+  gallery.ts          ← photo grid + expand dialog
+  hero.ts             ← hero carousel
+  navigation.ts       ← mobile menu (hamburger)
+  scroll-nav.ts       ← nav scrolled/hero-visible state (BaseLayout)
+  test-setup.ts       ← shared Vitest setup (global stubs)
+  <name>.test.ts      ← Vitest tests, one per module
 ```
+
+### TDD for scripts
+
+`openspec/config.yaml` requires TDD for any task that changes behaviour in `src/scripts/*.ts`: write the test first (spec Requirement → `describe`, Scenario → `it`), confirm it fails, then implement. CSS, template, JSON, and config changes skip TDD.
 
 ### SOLID principles
 
@@ -152,17 +181,12 @@ This eliminates the need to store handler references for `removeEventListener` a
 
 ### Testing — jsdom limitations
 
-The following browser APIs are not available in jsdom and must be mocked in test setup:
+Vitest runs in jsdom (`vitest.config.ts`) with `src/scripts/test-setup.ts` as a shared setup file. It already:
 
-**`IntersectionObserver`** — add to your test file or a shared setup:
+- stubs **`IntersectionObserver`** globally (no-op `observe`/`unobserve`/`disconnect`)
+- resets `window.scrollY` to `0` before each test
 
-```ts
-vi.stubGlobal('IntersectionObserver', class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-});
-```
+Other APIs must be mocked per test:
 
 **`HTMLDialogElement.showModal()` / `.close()`** — stub on the element instance:
 
@@ -171,3 +195,7 @@ const dialog = document.createElement('dialog');
 dialog.showModal = vi.fn();
 dialog.close = vi.fn();
 ```
+
+**`navigator.clipboard`** — stub with `vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn() } })`.
+
+**`document.startViewTransition`** — absent in jsdom; `gallery.ts` falls back to a direct update when it's missing.
