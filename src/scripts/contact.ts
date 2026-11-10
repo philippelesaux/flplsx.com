@@ -5,13 +5,12 @@ export function initContact(root: HTMLElement): () => void {
     const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy-email]');
     if (!copyBtn) return () => ac.abort();
 
-    copyBtn.addEventListener('click', () => {
-        void navigator.clipboard.writeText('photography@flplsx.com').then(() => {
-            copyBtn.dataset.copied = '';
-            setTimeout(() => {
-                delete copyBtn.dataset.copied;
-            }, 1500);
-        });
+    copyBtn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText('photography@flplsx.com');
+        copyBtn.dataset.copied = '';
+        setTimeout(() => {
+            delete copyBtn.dataset.copied;
+        }, 1500);
     }, { signal });
 
     return () => ac.abort();
