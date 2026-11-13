@@ -48,4 +48,19 @@ describe('Requirement: Carousel auto-advances via crossfade', () => {
         expect(images[1]!.classList.contains('active')).toBe(false);
         expect(images[2]!.classList.contains('active')).toBe(false);
     });
+
+    it('Scenario: A single hero photo stays on screen', () => {
+        // WHEN the site owner has chosen only one photo for the hero
+        const root = buildRoot(1);
+        const image = root.querySelector('.image')!;
+        initHero(root);
+        expect(image.classList.contains('active')).toBe(true);
+        expect(vi.getTimerCount()).toBe(0);
+
+        // AND a user views the home page for longer than 5000ms
+        vi.advanceTimersByTime(5000);
+
+        // THEN that photo SHALL remain fully visible the whole time, with no fade out or flicker
+        expect(image.classList.contains('active')).toBe(true);
+    });
 });

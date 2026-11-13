@@ -4,6 +4,7 @@ export function initHero(root: HTMLElement): () => void {
 
     let current = 0;
     images[0]!.classList.add('active');
+    if (images.length < 2) return () => {};
 
     const interval = setInterval(() => {
         images[current]!.classList.remove('active');

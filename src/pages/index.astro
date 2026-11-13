@@ -4,11 +4,35 @@ import { getCollection } from "astro:content";
 import { getImage } from "astro:assets";
 import PhotoGallery from "../components/PhotoGallery.astro";
 import Hero from "../components/Hero.astro";
+import heroIds from "../data/hero.json";
 
 const portfolio = await getCollection("portfolio");
 portfolio.sort(() => Math.random() - 0.5);
 
-const heroEntries = portfolio.slice(0, 5);
+const HERO_FILE = "src/data/hero.json";
+const heroList: unknown = heroIds;
+if (
+    !Array.isArray(heroList) ||
+    heroList.length === 0 ||
+    !heroList.every((id): id is string => typeof id === "string")
+) {
+    throw new Error(`${HERO_FILE} must be a non-empty array of portfolio ids`);
+}
+
+const portfolioById = new Map(portfolio.map((entry) => [entry.id, entry]));
+const seenHeroIds = new Set<string>();
+const heroEntries = heroList.map((id) => {
+    if (seenHeroIds.has(id)) {
+        throw new Error(`${HERO_FILE}: "${id}" is listed more than once`);
+    }
+    seenHeroIds.add(id);
+    const entry = portfolioById.get(id);
+    if (!entry) {
+        throw new Error(`${HERO_FILE}: "${id}" is not an id in src/data/portfolio.json`);
+    }
+    return entry;
+});
+
 const heroImages = await Promise.all(
     heroEntries.map(async (entry) => {
         const image = await getImage({ src: entry.data.image, width: 1400, format: "webp" });

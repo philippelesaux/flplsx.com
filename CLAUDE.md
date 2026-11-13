@@ -39,7 +39,9 @@ Defined in `src/content.config.ts` using the `file()` loader:
 | `portfolio` | `src/data/portfolio.json` | `src/data/portfolio/` | `index.astro` → `Hero`, `PhotoGallery` |
 | `press`     | `src/data/press.json`     | `src/data/press/`     | `Publications.astro` (on About page) |
 
-`index.astro` shuffles the portfolio, takes the first 5 for the hero, and pre-processes images with `getImage()` (1400px webp for hero/dialog display, 400px webp thumbnails) before passing them to `Hero.astro` (`heroImages`) and `PhotoGallery.astro` (`allImages`) as props.
+**Hero selection:** `src/data/hero.json` is a plain JSON array of portfolio ids, edited by hand (it is not a content collection). Its order is the slide order, and its length is the slide count. `index.astro` looks up each id in the portfolio and throws an error naming `hero.json`, which stops the build, if the list is empty or not all strings, if an id isn't in `portfolio.json`, or if an id appears twice. When you remove a photo from the portfolio, remove its id from `hero.json` too.
+
+`index.astro` shuffles the portfolio for the gallery on each build; the hero order doesn't depend on that shuffle. It pre-processes images with `getImage()` (1400px webp for hero/dialog display, 400px webp thumbnails) before passing them to `Hero.astro` (`heroImages`) and `PhotoGallery.astro` (`allImages`) as props.
 
 ### Styling
 
