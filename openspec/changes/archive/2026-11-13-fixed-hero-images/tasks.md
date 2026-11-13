@@ -14,7 +14,7 @@
 
 ## 3. Integration check
 
-- [ ] 3.1 Run `npm run test` and `npm run build`, and confirm both pass. Then in `npm run dev`, load the home page and confirm the first slide is the first `hero.json` photo and slides crossfade in list order every 5 seconds. Confirm the gallery is still shuffled and still includes the hero photos.
+- [x] 3.1 Run `npm run test` and `npm run build`, and confirm both pass. Then in `npm run dev`, load the home page and confirm the first slide is the first `hero.json` photo and slides crossfade in list order every 5 seconds. Confirm the gallery is still shuffled and still includes the hero photos.
 
 ## Workflow follow-up
 
