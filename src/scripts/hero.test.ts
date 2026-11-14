@@ -5,9 +5,9 @@ import { initHero } from './hero';
 function buildRoot(count: number): HTMLElement {
     const root = document.createElement('div');
     for (let i = 0; i < count; i++) {
-        const img = document.createElement('img');
-        img.className = 'image';
-        root.appendChild(img);
+        const slide = document.createElement('div');
+        slide.className = 'slide';
+        root.appendChild(slide);
     }
     return root;
 }
@@ -18,7 +18,7 @@ describe('Requirement: Carousel initialises with the first image active', () => 
 
     it('Scenario: First image is active on load', () => {
         const root = buildRoot(3);
-        const images = Array.from(root.querySelectorAll('.image'));
+        const images = Array.from(root.querySelectorAll('.slide'));
         initHero(root);
         expect(images[0]!.classList.contains('active')).toBe(true);
         expect(images[1]!.classList.contains('active')).toBe(false);
@@ -32,7 +32,7 @@ describe('Requirement: Carousel auto-advances via crossfade', () => {
 
     it('Scenario: Slides advance automatically', () => {
         const root = buildRoot(3);
-        const images = Array.from(root.querySelectorAll('.image'));
+        const images = Array.from(root.querySelectorAll('.slide'));
         initHero(root);
         vi.advanceTimersByTime(5000);
         expect(images[0]!.classList.contains('active')).toBe(false);
@@ -41,7 +41,7 @@ describe('Requirement: Carousel auto-advances via crossfade', () => {
 
     it('Scenario: Slides wrap from last to first', () => {
         const root = buildRoot(3);
-        const images = Array.from(root.querySelectorAll('.image'));
+        const images = Array.from(root.querySelectorAll('.slide'));
         initHero(root);
         vi.advanceTimersByTime(5000 * 3);
         expect(images[0]!.classList.contains('active')).toBe(true);
@@ -52,7 +52,7 @@ describe('Requirement: Carousel auto-advances via crossfade', () => {
     it('Scenario: A single hero photo stays on screen', () => {
         // WHEN the site owner has chosen only one photo for the hero
         const root = buildRoot(1);
-        const image = root.querySelector('.image')!;
+        const image = root.querySelector('.slide')!;
         initHero(root);
         expect(image.classList.contains('active')).toBe(true);
         expect(vi.getTimerCount()).toBe(0);

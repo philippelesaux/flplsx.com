@@ -2,6 +2,7 @@
 interface HeroImage {
     src: string;
     alt: string;
+    backdropSrc: string;
 }
 
 interface Props {
@@ -13,31 +14,67 @@ const { heroImages } = Astro.props;
 
 <div data-hero>
     {heroImages.map((image) => (
-        <img src={image.src} alt={image.alt} class="image" />
+        <div class="slide">
+            <img src={image.backdropSrc} alt="" class="backdrop" />
+            <img src={image.src} alt={image.alt} class="photo" />
+        </div>
     ))}
     <div class="gradient" />
 </div>
 
 <style>
     [data-hero] {
-        height: 100vh;
+        /* Nav height while over the hero: its padding plus one line of the name */
+        --hero-nav-height: calc(2 * var(--space-4) + 1.5 * var(--text-3xl));
+        --hero-inset-top: calc(var(--hero-nav-height) + var(--space-4));
+        --hero-inset-x: var(--space-4);
+        --hero-inset-bottom: var(--space-4);
+        /* Space left below the hero so the top of the gallery shows on load */
+        --hero-peek: calc(2 * var(--space-16));
+
+        height: calc(100vh - var(--hero-peek));
+        height: calc(100svh - var(--hero-peek));
         width: 100%;
         position: relative;
         overflow: hidden;
     }
 
-    .image {
+    @media (min-width: 768px) {
+        [data-hero] {
+            --hero-inset-x: var(--space-16);
+            --hero-inset-bottom: var(--space-16);
+        }
+    }
+
+    .slide {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 1000ms ease;
+    }
+
+    .slide.active {
+        opacity: 1;
+    }
+
+    .backdrop {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
-        opacity: 0;
-        transition: opacity 1000ms ease;
+        /* Scaled up so the blur's see-through edges fall outside the hero */
+        transform: scale(1.15);
+        filter: blur(24px) brightness(0.55);
     }
 
-    .image.active {
-        opacity: 1;
+    .photo {
+        position: absolute;
+        top: var(--hero-inset-top);
+        left: var(--hero-inset-x);
+        width: calc(100% - 2 * var(--hero-inset-x));
+        height: calc(100% - var(--hero-inset-top) - var(--hero-inset-bottom));
+        object-fit: contain;
     }
 
     .gradient {
@@ -45,7 +82,8 @@ const { heroImages } = Astro.props;
         left: 0;
         right: 0;
         top: 0;
-        height: 12rem;
+        /* Ends where the photo begins, so it darkens only the backdrop behind the nav */
+        height: var(--hero-inset-top);
         background-image: linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent);
         pointer-events: none;
         z-index: 10;
