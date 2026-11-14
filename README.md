@@ -1,47 +1,128 @@
-# Astro Starter Kit: Minimal
+# flplsx.com
+
+[![Netlify Status](https://api.netlify.com/api/v1/badges/26ed3870-38a1-42de-aaec-0f081330828b/deploy-status)](https://app.netlify.com/projects/flplsx/deploys)
+
+Philippe LeSaux's photography portfolio, built with Astro 7.
+
+## Stack
+
+- **[Astro 7](https://astro.build)**: `.astro` components only, with no UI framework
+- **Vanilla CSS**: design tokens in `src/styles/tokens.css`
+- **TypeScript**: extends Astro's `strictest` config
+- **Vitest + jsdom**: tests for the client-side scripts
+- **Fonts**: Plus Jakarta Sans and Fraunces, loaded through the Astro Fonts API
+
+## Getting started
+
+The portfolio JPEGs in `src/data/portfolio/` are stored in Git LFS, so pull them after cloning:
 
 ```sh
-npm create astro@latest -- --template minimal
+git lfs install
+git lfs pull
+npm install          # .npmrc sets legacy-peer-deps=true
+npm run dev          # http://localhost:4321
 ```
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+## Commands
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+| Command           | Action                                                     |
+| :---------------- | :--------------------------------------------------------- |
+| `npm run dev`     | Start the dev server at `localhost:4321` (alias: `npm start`) |
+| `npm run build`   | Type-check with `astro check`, then build to `./dist/`     |
+| `npm run preview` | Preview the production build locally                       |
+| `npm test`        | Run the Vitest suite once                                  |
+| `npm run test:ui` | Run Vitest with its browser UI                             |
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
+## Project structure
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+src/
+├── pages/
+│   ├── index.astro         # Home: hero carousel + photo gallery
+│   └── about.astro         # Headshot, bio, contact, publications
+├── layouts/
+│   └── BaseLayout.astro    # HTML shell, fonts, nav, footer
+├── components/             # Hero, PhotoGallery, NavigationBar, Footer, Publications
+├── scripts/                # One initX() factory per component, plus *.test.ts
+├── styles/
+│   ├── tokens.css          # Colours, spacing, type scale
+│   └── global.css          # Reset and site-wide base styles
+├── data/
+│   ├── portfolio.json      # Portfolio photos (images in portfolio/)
+│   ├── press.json          # Press features (images in press/)
+│   ├── hero.json           # Which portfolio photos the hero shows, in order
+│   └── headshot.jpg
+└── content.config.ts       # Content collection schemas
+openspec/
+├── specs/                  # What the site currently does, one folder per capability
+└── changes/                # Changes in progress, plus archive/
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Editing content
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+### Add a portfolio photo
 
-Any static assets, like images, can be placed in the `public/` directory.
+1. Put the JPEG in `src/data/portfolio/`.
+2. Add an entry to `src/data/portfolio.json`:
 
-## 🧞 Commands
+   ```json
+   {
+     "id": "sea-philly",
+     "title": "Drinks Aboard SEA Philly",
+     "location": "Philadelphia, PA",
+     "image": "./portfolio/sea-philly.jpg",
+     "alt": "Drinks are prepared aboard a small ship"
+   }
+   ```
 
-All commands are run from the root of the project, from a terminal:
+The gallery is shuffled on every build.
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+### Choose the hero photos
 
-## 👀 Want to learn more?
+`src/data/hero.json` is a list of portfolio ids. The hero shows those photos in the listed order.
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+```json
+["fruit-vendor", "hosers", "sea-philly"]
+```
+
+The build fails, naming `hero.json`, if:
+
+- the list is empty
+- an id isn't in `portfolio.json`
+- an id appears twice
+
+When you remove a photo from the portfolio, remove its id from `hero.json` too.
+
+### Add a press feature
+
+1. Put the image in `src/data/press/`.
+2. Add an entry to `src/data/press.json` with these fields:
+   - `id`
+   - `publication`
+   - `articleTitle`
+   - `author`
+   - `authorUrl` (optional)
+   - `url`
+   - `image`
+   - `alt`
+
+The press features appear on the About page.
+
+## Development workflow
+
+Changes that touch more than a line or two go through [OpenSpec](https://github.com/Fission-AI/OpenSpec):
+
+1. `/opsx:new`
+2. `/opsx:apply`
+3. `/opsx:verify`
+4. `/opsx:archive`
+
+`openspec/specs/` describes what the site currently does.
+
+[`CLAUDE.md`](./CLAUDE.md) covers the code conventions, including the script factory pattern, test-first changes to `src/scripts/`, and token-only styling.
+
+## Deployment
+
+The site is hosted on Netlify. Every push to `main` triggers a deploy.
+
+Run `npm run build` and `npm test` before merging to `main`. A type error, or a bad id in `hero.json`, fails the build, and the failed build means no deploy.
