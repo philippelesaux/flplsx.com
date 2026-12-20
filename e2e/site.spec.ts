@@ -67,6 +67,27 @@ test('the gallery shows below the hero without scrolling', async ({ page }) => {
   await expect(firstThumb).toHaveCSS('opacity', '1');
 });
 
+test('gallery columns start level', async ({ page }) => {
+  await page.goto('/');
+
+  const tops = await page.locator('.gallery-grid').evaluate(async (grid) => {
+    const imgs = Array.from(grid.querySelectorAll('img'));
+    for (const img of imgs) img.loading = 'eager';
+    await Promise.all(imgs.map((img) => img.decode()));
+
+    const columns = new Map<number, number>();
+    for (const button of grid.querySelectorAll('.thumb-btn')) {
+      const { left, top } = button.getBoundingClientRect();
+      const column = Math.round(left);
+      columns.set(column, Math.min(columns.get(column) ?? Infinity, Math.round(top)));
+    }
+    return [...columns.values()];
+  });
+
+  expect(tops.length).toBeGreaterThan(1);
+  expect(new Set(tops).size, `column tops: ${tops.join(', ')}`).toBe(1);
+});
+
 test('a photo opens, moves to the next one, and closes with Escape', async ({ page }) => {
   await page.goto('/');
 
