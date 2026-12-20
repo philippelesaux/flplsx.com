@@ -38,8 +38,8 @@ const { allImages } = Astro.props;
     ))}
 </div>
 
-<dialog class="photo-dialog" aria-label="Photo viewer">
-    <button class="dialog-close" data-close aria-label="Close photo viewer">&#10005;</button>
+<dialog class="photo-dialog" aria-label="Lightbox">
+    <button class="dialog-close" data-close aria-label="Close lightbox">&#10005;</button>
     <img class="dialog-img" src="" alt="" decoding="sync" />
     <p class="dialog-fallback" hidden></p>
     <div class="dialog-strip">
@@ -114,6 +114,11 @@ const { allImages } = Astro.props;
     .thumb-img.visible {
         opacity: 1;
         transform: translateY(0);
+    }
+
+    /* Behind the lightbox, thumbnails appear at once, so closing never lands on a half-faded one */
+    :global(body:has(.photo-dialog[open])) .thumb-img {
+        transition: none;
     }
 
     .thumb-img.visible:hover {

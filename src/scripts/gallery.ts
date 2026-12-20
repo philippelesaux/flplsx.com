@@ -21,6 +21,28 @@ function hasFailed(photo: HTMLImageElement): boolean {
     return photo.complete && photo.naturalWidth === 0;
 }
 
+async function settled(photo: HTMLImageElement, signal: AbortSignal): Promise<void> {
+    await new Promise<void>(resolve => {
+        photo.addEventListener('load', () => resolve(), { signal, once: true });
+        photo.addEventListener('error', () => resolve(), { signal, once: true });
+    });
+}
+
+// Returns a function that starts loading a photo, or hands back the one already loading or loaded.
+// Holding on to loaded photos keeps them cached, so the lightbox can swap them in instantly.
+function createPhotoLoader(): (src: string) => HTMLImageElement {
+    const photos = new Map<string, HTMLImageElement>();
+
+    return (src) => {
+        const existing = photos.get(src);
+        if (existing && !hasFailed(existing)) return existing;
+        const photo = new Image();
+        photo.src = src;
+        photos.set(src, photo);
+        return photo;
+    };
+}
+
 export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () => void {
     const dialogImg = dialog.querySelector<HTMLImageElement>('.dialog-img')!;
     const dialogFallback = dialog.querySelector<HTMLElement>('.dialog-fallback')!;
@@ -39,8 +61,7 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         location: btn.dataset.location ?? '',
     }));
 
-    // Holding on to loaded photos keeps them cached, so the lightbox can swap them in instantly
-    const photos = new Map<string, HTMLImageElement>();
+    const loadPhoto = createPhotoLoader();
 
     let currentIndex = 0;
     let requestedIndex = 0;
@@ -49,23 +70,6 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
 
     function wrap(index: number): number {
         return (index + images.length) % images.length;
-    }
-
-    function startLoading(index: number): HTMLImageElement {
-        const { src } = images[index]!;
-        const existing = photos.get(src);
-        if (existing && !hasFailed(existing)) return existing;
-        const photo = new Image();
-        photo.src = src;
-        photos.set(src, photo);
-        return photo;
-    }
-
-    async function settled(photo: HTMLImageElement): Promise<void> {
-        await new Promise<void>(resolve => {
-            photo.addEventListener('load', () => resolve(), { signal, once: true });
-            photo.addEventListener('error', () => resolve(), { signal, once: true });
-        });
     }
 
     // Closing shrinks the photo into its thumbnail, which may never have been scrolled into view
@@ -103,8 +107,16 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         dialogLocation.textContent = img.location;
 
         revealThumb(index);
-        startLoading(wrap(index + 1));
-        startLoading(wrap(index - 1));
+        loadPhoto(images[wrap(index + 1)]!.src);
+        loadPhoto(images[wrap(index - 1)]!.src);
+    }
+
+    async function showWhenReady(index: number): Promise<void> {
+        requestedIndex = index;
+        const photo = loadPhoto(images[index]!.src);
+        if (!photo.complete) await settled(photo, signal);
+        // Another photo may have been asked for while this one was loading
+        if (requestedIndex === index) show(index, photo);
     }
 
     async function openDialog(index: number): Promise<void> {
@@ -112,11 +124,7 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         transitioning = true;
         buttons.forEach(btn => setVTName(btn, ''));
         setVTName(dialogImg, '');
-        requestedIndex = index;
-
-        const photo = startLoading(index);
-        if (!photo.complete) await settled(photo);
-        show(index, photo);
+        await showWhenReady(index);
 
         if (doc.startViewTransition) {
             setVTName(buttons[index]!, 'active-photo');
@@ -155,14 +163,8 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         closing = false;
     }
 
-    async function navigate(delta: number): Promise<void> {
-        if (closing) return;
-        const index = wrap(requestedIndex + delta);
-        requestedIndex = index;
-
-        const photo = startLoading(index);
-        if (!photo.complete) await settled(photo);
-        if (requestedIndex === index) show(index, photo);
+    function navigate(delta: number): void {
+        if (!closing) showWhenReady(wrap(requestedIndex + delta));
     }
 
     buttons.forEach((btn, i) => {

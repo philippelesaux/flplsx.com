@@ -128,10 +128,13 @@ test('the lightbox arrows change photos, and a near miss does not close it', asy
   await page.goto('/');
   const { lightbox, title, titles } = await openFirstPhoto(page);
 
-  // Near the top of the clickable strips, well away from the circles
-  await lightbox.getByRole('button', { name: 'Next photo' }).click({ position: { x: 10, y: 10 } });
+  // Browsers ignore clicks on the page while the opening animation runs
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+
+  // Well above the circles and towards the photo, in window coordinates (1440x900)
+  await page.mouse.click(1370, 240);
   await expect(title).toHaveText(titles[1]!);
-  await lightbox.getByRole('button', { name: 'Previous photo' }).click({ position: { x: 70, y: 10 } });
+  await page.mouse.click(70, 240);
   await expect(title).toHaveText(titles[0]!);
   await expect(lightbox).toBeVisible();
 });
@@ -213,6 +216,24 @@ test('closing lands on the thumbnail of the last photo viewed', async ({ page })
   // Measured again once things settle, in case images loading above pushed it away
   await page.waitForLoadState('networkidle');
   await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+test('a thumbnail that was never on screen is fully visible as soon as its photo shows', async ({ page }) => {
+  await page.goto('/');
+  const { title, titles } = await openFirstPhoto(page);
+  await expect(page.locator('.thumb-img').last()).toHaveCSS('opacity', '0');
+
+  // Read in the page, two frames after the photo changes: closing that fast must not land on a half-faded thumbnail
+  const opacity = page.evaluate(async (lastTitle) => {
+    const frame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
+    while (document.querySelector('.dialog-title')?.textContent !== lastTitle) await frame();
+    await frame();
+    await frame();
+    return getComputedStyle([...document.querySelectorAll('.thumb-img')].at(-1)!).opacity;
+  }, titles.at(-1)!);
+  await page.keyboard.press('ArrowLeft');
+  expect(await opacity).toBe('1');
+  await expect(title).toHaveText(titles.at(-1)!);
 });
 
 test('the nav leads to the About page', async ({ page, isMobile }) => {

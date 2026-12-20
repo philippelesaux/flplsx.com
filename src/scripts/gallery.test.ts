@@ -151,7 +151,7 @@ describe('Requirement: Thumbnail opens full-size image in a dialog', () => {
         const { gridEl, dialog, thumbBtns, dialogImg, dialogTitle, dialogLocation } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         expect(dialog.showModal).toHaveBeenCalled();
         expect(dialogImg.src).toContain(TEST_IMAGES[0]!.display);
         expect(dialogTitle.textContent).toBe(TEST_IMAGES[0]!.title);
@@ -166,9 +166,9 @@ describe('Requirement: Dialog is dismissible', () => {
         const { gridEl, dialog, thumbBtns, closeBtn } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         closeBtn.click();
-        await Promise.resolve();
+        await flush();
         expect(dialog.close).toHaveBeenCalled();
     });
 
@@ -177,9 +177,9 @@ describe('Requirement: Dialog is dismissible', () => {
         const { gridEl, dialog, thumbBtns } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         dialog.click();
-        await Promise.resolve();
+        await flush();
         expect(dialog.close).toHaveBeenCalled();
     });
 
@@ -190,7 +190,7 @@ describe('Requirement: Dialog is dismissible', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
 
         // Mock a 400x300 element containing a 100x200 portrait image
         // Portrait image in landscape element → pillarboxed: rendered 150x300, offset 125px left/right
@@ -203,7 +203,7 @@ describe('Requirement: Dialog is dismissible', () => {
 
         // Click at x=10 — inside left pillarbox (rendered image starts at x=125)
         dialogImg.dispatchEvent(new MouseEvent('click', { clientX: 10, clientY: 150, bubbles: true }));
-        await Promise.resolve();
+        await flush();
         expect(dialog.close).toHaveBeenCalled();
     });
 
@@ -214,7 +214,7 @@ describe('Requirement: Dialog is dismissible', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
 
         // Same 400x300 element, 100x200 portrait image — rendered 150x300, starts at x=125
         vi.spyOn(dialogImg, 'getBoundingClientRect').mockReturnValue({
@@ -227,7 +227,7 @@ describe('Requirement: Dialog is dismissible', () => {
 
         // Click at x=200 — inside rendered image (x=125 to x=275)
         dialogImg.dispatchEvent(new MouseEvent('click', { clientX: 200, clientY: 150, bubbles: true }));
-        await Promise.resolve();
+        await flush();
         expect(dialog.close).not.toHaveBeenCalled();
     });
 });
@@ -238,11 +238,11 @@ describe('Requirement: View Transitions morph animation on open and close', () =
         const { gridEl, dialog, thumbBtns } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         const cancelEvent = new Event('cancel', { cancelable: true });
         const preventDefaultSpy = vi.spyOn(cancelEvent, 'preventDefault');
         dialog.dispatchEvent(cancelEvent);
-        await Promise.resolve();
+        await flush();
         expect(preventDefaultSpy).toHaveBeenCalled();
         expect(dialog.close).toHaveBeenCalled();
     });
@@ -252,6 +252,7 @@ describe('Requirement: View Transitions morph animation on open and close', () =
         const { gridEl, dialog, thumbBtns } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
+        await flush();
         expect(dialog.showModal).toHaveBeenCalled();
         const cancelEvent = new Event('cancel', { cancelable: true });
         dialog.dispatchEvent(cancelEvent);
@@ -266,7 +267,7 @@ describe('Requirement: Transitioning guard prevents concurrent close calls', () 
         const { gridEl, dialog, thumbBtns, closeBtn } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve(); // openDialog settles, transitioning = false
+        await flush(); // openDialog settles, transitioning = false
 
         // Phase 2: switch to deferred VT mock for closeDialog
         let resolveVT!: () => void;
@@ -283,13 +284,12 @@ describe('Requirement: Transitioning guard prevents concurrent close calls', () 
 
         // Second close attempt during in-flight transition — no-op
         closeBtn.click();
-        await Promise.resolve();
+        await flush();
         expect(dialog.close).toHaveBeenCalledTimes(1);
 
         // Resolve the transition — transitioning resets to false
         resolveVT();
-        await Promise.resolve();
-        await Promise.resolve(); // extra tick for .finished chain to settle
+        await flush();
 
         // Third close works again
         closeBtn.click();
@@ -305,14 +305,12 @@ describe('Requirement: Dialog displays the selected image immediately on open', 
         initGallery(gridEl, dialog);
 
         thumbBtns[0]!.click();
-        await Promise.resolve();
-        await Promise.resolve(); // settle .finished
+        await flush();
 
         // Close
         const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-close]')!;
         closeBtn.click();
-        await Promise.resolve();
-        await Promise.resolve();
+        await flush();
 
         // Second open — capture dialogImg.src at the moment startViewTransition is called.
         // It must already contain image B's URL (preloaded before the VT starts),
@@ -325,7 +323,7 @@ describe('Requirement: Dialog displays the selected image immediately on open', 
         });
 
         thumbBtns[1]!.click();
-        await Promise.resolve();
+        await flush();
 
         expect(srcAtVTStart).toContain(TEST_IMAGES[1]!.display);
     });
@@ -337,7 +335,7 @@ describe('Requirement: Keyboard arrow navigation', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
         expect(dialogImg.src).toContain(TEST_IMAGES[1]!.display);
     });
@@ -347,7 +345,7 @@ describe('Requirement: Keyboard arrow navigation', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[1]!.click();
-        await Promise.resolve();
+        await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
         expect(dialogImg.src).toContain(TEST_IMAGES[0]!.display);
     });
@@ -357,7 +355,7 @@ describe('Requirement: Keyboard arrow navigation', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[2]!.click();
-        await Promise.resolve();
+        await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
         expect(dialogImg.src).toContain(TEST_IMAGES[0]!.display);
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
@@ -388,7 +386,7 @@ describe('Requirement: Swipe gesture navigation', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         dispatchSwipe(dialog, -80);
         expect(dialogImg.src).toContain(TEST_IMAGES[1]!.display);
     });
@@ -398,7 +396,7 @@ describe('Requirement: Swipe gesture navigation', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[1]!.click();
-        await Promise.resolve();
+        await flush();
         dispatchSwipe(dialog, 80);
         expect(dialogImg.src).toContain(TEST_IMAGES[0]!.display);
     });
@@ -408,7 +406,7 @@ describe('Requirement: Swipe gesture navigation', () => {
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         dispatchSwipe(dialog, 20, 100);
         expect(dialogImg.src).toContain(TEST_IMAGES[0]!.display);
     });
@@ -422,7 +420,7 @@ describe('Requirement: Screen reader navigation', () => {
         const { gridEl, dialog, thumbBtns, dialogTitle, dialogLocation } = buildGallery(TEST_IMAGES);
         initGallery(gridEl, dialog);
         thumbBtns[0]!.click();
-        await Promise.resolve();
+        await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
         expect(dialogTitle.textContent).toBe(TEST_IMAGES[1]!.title);
         expect(dialogLocation.textContent).toBe(TEST_IMAGES[1]!.location);
