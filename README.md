@@ -10,6 +10,7 @@ Philippe LeSaux's photography portfolio, built with Astro 7.
 - **Vanilla CSS**: design tokens in `src/styles/tokens.css`
 - **TypeScript**: extends Astro's `strictest` config
 - **Vitest + jsdom**: tests for the client-side scripts
+- **Playwright**: browser checks and screenshots at desktop and phone size
 - **Fonts**: Plus Jakarta Sans and Fraunces, loaded through the Astro Fonts API
 
 ## Getting started
@@ -20,6 +21,7 @@ The portfolio JPEGs in `src/data/portfolio/` are stored in Git LFS, so pull them
 git lfs install
 git lfs pull
 npm install          # .npmrc sets legacy-peer-deps=true
+npx playwright install chromium webkit   # browsers for the checks, once per machine
 npm run dev          # http://localhost:4321
 ```
 
@@ -32,6 +34,9 @@ npm run dev          # http://localhost:4321
 | `npm run preview` | Preview the production build locally                       |
 | `npm test`        | Run the Vitest suite once                                  |
 | `npm run test:ui` | Run Vitest with its browser UI                             |
+| `npm run test:e2e` | Build, then run the Playwright checks and screenshots     |
+| `npm run shots`   | Build, then save screenshots to `screenshots/`             |
+| `npm run verify`  | Run everything: Vitest, build, Playwright, screenshots     |
 
 ## Project structure
 
@@ -53,9 +58,10 @@ src/
 │   ├── hero.json           # Which portfolio photos the hero shows, in order
 │   └── headshot.jpg
 └── content.config.ts       # Content collection schemas
-openspec/                       # Paused, kept for reference
-├── specs/                  # What the site did before the trial, one folder per capability
-└── changes/                # Changes in progress, plus archive/
+e2e/
+├── site.spec.ts            # Layout and behaviour checks
+└── shots.spec.ts           # Screenshots to look at; nothing is compared
+openspec/                   # Paused, kept for reference
 ```
 
 ## Editing content
@@ -110,7 +116,7 @@ The press features appear on the About page.
 
 ## Development workflow
 
-Specs and tickets are tracked in [GitHub Issues](https://github.com/philippelesaux/flplsx.com/issues).
+Specs and tickets are tracked in [GitHub Issues](https://github.com/philippelesaux/flplsx.com/issues). Make the change, run `npm run verify`, and look at the results in `screenshots/`.
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) is paused during a trial of this workflow. `openspec/` is kept as it was when the trial began.
 
@@ -120,4 +126,4 @@ Specs and tickets are tracked in [GitHub Issues](https://github.com/philippelesa
 
 The site is hosted on Netlify. Every push to `main` triggers a deploy.
 
-Run `npm run build` and `npm test` before merging to `main`. A type error, or a bad id in `hero.json`, fails the build, and the failed build means no deploy.
+Run `npm run verify` before merging to `main`. A type error, or a bad id in `hero.json`, fails the build, and the failed build means no deploy.

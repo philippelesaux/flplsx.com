@@ -10,7 +10,12 @@ npm run build     # Type-check (astro check) then build to ./dist/
 npm run preview   # Preview production build locally
 npm run test      # Run Vitest (src/scripts/**/*.test.ts)
 npm run test:ui   # Run Vitest with browser UI
+npm run test:e2e  # Build, then run all of e2e/ (checks and screenshots) at desktop and phone size
+npm run shots     # Build, then save screenshots to screenshots/<desktop|phone>/ (gitignored)
+npm run verify    # Everything: Vitest, type-check and build, Playwright checks, screenshots
 ```
+
+Playwright needs its browsers once per machine: `npx playwright install chromium webkit`.
 
 Portfolio JPEGs (`src/data/portfolio/*.jpg`) are stored in **Git LFS** — run `git lfs pull` after cloning if images are missing.
 
@@ -61,7 +66,15 @@ JS expresses state by toggling semantic class names (`.active`, `.visible`, `.op
 
 ## Workflow
 
+This is a one-person project. The goal is to iterate quickly and verify the result.
+
 Plan and track work with the engineering skills configured under **Agent skills** below: specs and tickets go to GitHub Issues.
+
+- **Verify before finishing.** Run `npm run verify`. For anything visual, open the affected screenshots in `screenshots/` and look at them at both sizes.
+- **Check visual changes in real Safari** with the `safari-mcp` tools, when available, at phone width (393px) and desktop width. Playwright's WebKit misses some things, such as background blur. This is Safari on the Mac, so touch, the collapsing toolbars and smoothness still need the user's iPhone: say so when a change affects them.
+- **Report briefly.** Say what a visitor will notice, whether `verify` passed, and show the relevant screenshots.
+
+Add a check to `e2e/site.spec.ts` when a change adds layout or behaviour that could break unnoticed and that jsdom can't test. Keep the suite small. Don't add pixel comparisons: the gallery order changes on every build. When a new page or state is worth seeing, add it to `e2e/shots.spec.ts`.
 
 **OpenSpec is paused** while these skills are on trial (since 2026-12-20). Don't run `openspec` or `/opsx:*`, and don't create or update anything in `openspec/`. `openspec/specs/` is a snapshot of the site's behaviour from before the trial: useful as background, but the code wins where they differ. The OpenSpec skills and commands are parked in `.claude/openspec-paused/`.
 
@@ -117,7 +130,7 @@ src/scripts/
 
 ### TDD for scripts
 
-Use TDD for any task that changes behaviour in `src/scripts/*.ts`: write the test first, confirm it fails, then implement. CSS, template, JSON, and config changes skip TDD.
+When a change alters behaviour in `src/scripts/*.ts`, write the test first, confirm it fails, then implement. CSS, template, JSON, and config changes skip TDD.
 
 ### SOLID principles
 
