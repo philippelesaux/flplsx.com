@@ -201,3 +201,17 @@ dialog.close = vi.fn();
 **`navigator.clipboard`** — stub with `vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn() } })`.
 
 **`document.startViewTransition`** — absent in jsdom; `gallery.ts` falls back to a direct update when it's missing.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues on `philippelesaux/flplsx.com`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles, each label named after its role. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
