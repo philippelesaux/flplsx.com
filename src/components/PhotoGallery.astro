@@ -16,22 +16,24 @@ const { allImages } = Astro.props;
 
 <div class="gallery-grid">
     {allImages.map((image) => (
-        <button
-            class="thumb-btn"
-            data-display={image.display.src}
-            data-title={image.title}
-            data-location={image.location}
-            data-alt={image.alt}
-            aria-label={`View ${image.title}, ${image.location}`}
-        >
-            <img
-                src={image.thumbnail.src}
-                alt={image.alt}
-                width={400}
-                class="thumb-img"
-                loading="lazy"
-            />
-        </button>
+        <div class="thumb">
+            <button
+                class="thumb-btn"
+                data-display={image.display.src}
+                data-title={image.title}
+                data-location={image.location}
+                data-alt={image.alt}
+                aria-label={`View ${image.title}, ${image.location}`}
+            >
+                <img
+                    src={image.thumbnail.src}
+                    alt={image.alt}
+                    width={400}
+                    class="thumb-img"
+                    loading="lazy"
+                />
+            </button>
+        </div>
     ))}
 </div>
 
@@ -70,17 +72,21 @@ const { allImages } = Astro.props;
     @media (min-width: 1024px) { .gallery-grid { columns: 4; } }
     @media (min-width: 1280px) { .gallery-grid { columns: 5; } }
 
+    /* Padding, not margin: Safari carries a margin over to the top of the next column */
+    .thumb {
+        padding-bottom: var(--space-4);
+        break-inside: avoid;
+    }
+
     /* Thumbnail button */
     .thumb-btn {
         display: block;
         width: 100%;
         padding: 0;
         margin: 0;
-        margin-bottom: var(--space-4);
         background: none;
         border: none;
         cursor: pointer;
-        break-inside: avoid;
     }
 
     /* Thumbnail image */
