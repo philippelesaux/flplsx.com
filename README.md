@@ -61,7 +61,7 @@ src/
 e2e/
 ├── site.spec.ts            # Layout and behaviour checks
 └── shots.spec.ts           # Screenshots to look at; nothing is compared
-openspec/                   # Frozen history from an earlier workflow
+openspec/                   # Paused, kept for reference
 ```
 
 ## Editing content
@@ -116,7 +116,9 @@ The press features appear on the About page.
 
 ## Development workflow
 
-Make the change, run `npm run verify`, and look at the results in `screenshots/`.
+Specs and tickets are tracked in [GitHub Issues](https://github.com/philippelesaux/flplsx.com/issues). Make the change, run `npm run verify`, and look at the results in `screenshots/`.
+
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) is paused during a trial of this workflow. `openspec/` is kept as it was when the trial began.
 
 [`CLAUDE.md`](./CLAUDE.md) covers the code conventions, including the script factory pattern, test-first changes to `src/scripts/`, and token-only styling.
 

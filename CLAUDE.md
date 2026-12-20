@@ -68,15 +68,15 @@ JS expresses state by toggling semantic class names (`.active`, `.visible`, `.op
 
 This is a one-person project. The goal is to iterate quickly and verify the result.
 
-- **No planning documents.** Don't write proposals, design docs, specs or task lists, and don't explain engineering decisions unless asked.
-- **Start building.** Ask first only when it's unclear what a visitor should see or be able to do. For a larger change, say in a few lines what will change and how you'll check it, then go.
+Plan and track work with the engineering skills configured under **Agent skills** below: specs and tickets go to GitHub Issues.
+
 - **Verify before finishing.** Run `npm run verify`. For anything visual, open the affected screenshots in `screenshots/` and look at them at both sizes.
 - **Check visual changes in real Safari** with the `safari-mcp` tools, when available, at phone width (393px) and desktop width. Playwright's WebKit misses some things, such as background blur. This is Safari on the Mac, so touch, the collapsing toolbars and smoothness still need the user's iPhone: say so when a change affects them.
 - **Report briefly.** Say what a visitor will notice, whether `verify` passed, and show the relevant screenshots.
 
 Add a check to `e2e/site.spec.ts` when a change adds layout or behaviour that could break unnoticed and that jsdom can't test. Keep the suite small. Don't add pixel comparisons: the gallery order changes on every build. When a new page or state is worth seeing, add it to `e2e/shots.spec.ts`.
 
-`openspec/` is frozen history from an earlier workflow. Don't update it, don't treat its specs as current, and don't use the `/opsx:*` commands unless asked.
+**OpenSpec is paused** while these skills are on trial (since 2026-12-20). Don't run `openspec` or `/opsx:*`, and don't create or update anything in `openspec/`. `openspec/specs/` is a snapshot of the site's behaviour from before the trial: useful as background, but the code wins where they differ. The OpenSpec skills and commands are parked in `.claude/openspec-paused/`.
 
 ## Conventions
 
@@ -189,3 +189,17 @@ dialog.close = vi.fn();
 **`navigator.clipboard`** — stub with `vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn() } })`.
 
 **`document.startViewTransition`** — absent in jsdom; `gallery.ts` falls back to a direct update when it's missing.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues on `philippelesaux/flplsx.com`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles, each label named after its role. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
