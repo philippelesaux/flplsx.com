@@ -53,8 +53,8 @@ src/
 │   ├── hero.json           # Which portfolio photos the hero shows, in order
 │   └── headshot.jpg
 └── content.config.ts       # Content collection schemas
-openspec/
-├── specs/                  # What the site currently does, one folder per capability
+openspec/                       # Paused, kept for reference
+├── specs/                  # What the site did before the trial, one folder per capability
 └── changes/                # Changes in progress, plus archive/
 ```
 
@@ -110,14 +110,9 @@ The press features appear on the About page.
 
 ## Development workflow
 
-Changes that touch more than a line or two go through [OpenSpec](https://github.com/Fission-AI/OpenSpec):
+Specs and tickets are tracked in [GitHub Issues](https://github.com/philippelesaux/flplsx.com/issues).
 
-1. `/opsx:new`
-2. `/opsx:apply`
-3. `/opsx:verify`
-4. `/opsx:archive`
-
-`openspec/specs/` describes what the site currently does.
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) is paused during a trial of this workflow. `openspec/` is kept as it was when the trial began.
 
 [`CLAUDE.md`](./CLAUDE.md) covers the code conventions, including the script factory pattern, test-first changes to `src/scripts/`, and token-only styling.
 

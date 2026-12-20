@@ -59,36 +59,11 @@ JS expresses state by toggling semantic class names (`.active`, `.visible`, `.op
 
 `tsconfig.json` extends `astro/tsconfigs/strictest` — strict mode is on throughout.
 
-## OpenSpec
+## Workflow
 
-This repo uses **OpenSpec** (`/opsx:*` slash commands) for structured change management. All significant work goes through a proposal → design → specs → tasks → implementation → archive workflow.
+Plan and track work with the engineering skills configured under **Agent skills** below: specs and tickets go to GitHub Issues.
 
-### Directory layout
-
-```
-openspec/
-  specs/
-    <capability>/   ← one flat directory per capability
-      spec.md
-  changes/          ← active changes in progress
-    archive/        ← completed and archived changes
-```
-
-Specs are **flat** — one level deep only. OpenSpec cannot traverse subdirectories.
-
-Specs describe **user-observable behaviour** only — what the site does, not how it is built. Implementation conventions, module contracts, and tooling setup belong in this file (CLAUDE.md), not in specs.
-
-### Key conventions
-
-- **Before starting new work**: run `/opsx:new` to create a change and step through artifacts one at a time. Use `/opsx:propose` only when the user explicitly asks for a quick or all-in-one proposal (e.g. "propose only", "quick proposal"). Default to `new`.
-- **Specs are the source of truth**: `openspec/specs/` holds what the system currently does; changes accumulate delta specs that sync to main on archive
-- **Active changes** are in `openspec/changes/<name>/` with `proposal.md`, `design.md`, `specs/`, and `tasks.md`
-- **Implementation**: `/opsx:apply` works through `tasks.md` checkboxes; mark each task complete as you go
-- **Archive**: run `/opsx:verify` before `/opsx:archive` — verify syncs delta specs to `openspec/specs/`
-
-### When to skip the workflow
-
-Trivial changes (typos, copy edits, single-line fixes) don't need a change. Use judgment — if a change affects architecture, introduces a pattern, or touches multiple files, use OpenSpec.
+**OpenSpec is paused** while these skills are on trial (since 2026-12-20). Don't run `openspec` or `/opsx:*`, and don't create or update anything in `openspec/`. `openspec/specs/` is a snapshot of the site's behaviour from before the trial: useful as background, but the code wins where they differ. The OpenSpec skills and commands are parked in `.claude/openspec-paused/`.
 
 ## Conventions
 
@@ -142,7 +117,7 @@ src/scripts/
 
 ### TDD for scripts
 
-`openspec/config.yaml` requires TDD for any task that changes behaviour in `src/scripts/*.ts`: write the test first (spec Requirement → `describe`, Scenario → `it`), confirm it fails, then implement. CSS, template, JSON, and config changes skip TDD.
+Use TDD for any task that changes behaviour in `src/scripts/*.ts`: write the test first, confirm it fails, then implement. CSS, template, JSON, and config changes skip TDD.
 
 ### SOLID principles
 
