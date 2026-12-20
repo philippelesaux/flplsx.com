@@ -29,6 +29,8 @@ for (const path of ['/', '/about']) {
 test('hero photos are uncropped and clear of the nav', async ({ page }) => {
   await page.goto('/');
 
+  // The nav grows to its full height over the hero, so wait for that before measuring.
+  await expect(page.locator('[data-nav-name]')).toHaveCSS('font-size', '30px');
   const navBottom = await page.locator('[data-nav]').evaluate((el) => el.getBoundingClientRect().bottom);
   const heroBottom = await page.locator('[data-hero]').evaluate((el) => el.getBoundingClientRect().bottom);
   const photos = await page.locator('[data-hero] .photo').all();

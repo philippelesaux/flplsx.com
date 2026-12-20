@@ -30,7 +30,13 @@ test('home', async ({ page }) => {
 
 test('gallery', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.gallery-grid').evaluate((el) => el.scrollIntoView());
+  // Lazy thumbnails have no height until they load, so load them all or the page is too short to scroll.
+  await page.locator('.gallery-grid').evaluate(async (grid) => {
+    const imgs = Array.from(grid.querySelectorAll('img'));
+    for (const img of imgs) img.loading = 'eager';
+    await Promise.all(imgs.map((img) => img.decode()));
+    grid.scrollIntoView();
+  });
   const firstThumb = page.locator('.thumb-img').first();
   await expect(firstThumb).toHaveCSS('opacity', '1');
   await shoot(page, 'gallery');
