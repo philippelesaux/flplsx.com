@@ -46,6 +46,7 @@ test('photo dialog', async ({ page }) => {
   await page.goto('/');
   await page.locator('.thumb-btn').first().click();
   await expect(page.locator('.photo-dialog')).toBeVisible();
+  if (!test.info().project.use.isMobile) await page.mouse.move(700, 400); // The arrows show only under a cursor
   await shoot(page, 'photo-dialog');
 });
 

@@ -1,4 +1,5 @@
-// Specs: openspec/specs/image-expand-dialog/spec.md, openspec/specs/grid-entrance-animations/spec.md
+// Specs: https://github.com/philippelesaux/flplsx.com/issues/2 (lightbox navigation), and from before it
+// openspec/specs/image-expand-dialog/spec.md and openspec/specs/grid-entrance-animations/spec.md
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initGallery } from './gallery';
 
@@ -19,6 +20,7 @@ interface GalleryFixture {
     thumbBtns: HTMLButtonElement[];
     thumbImgs: HTMLImageElement[];
     dialogImg: HTMLImageElement;
+    dialogFallback: HTMLElement;
     dialogTitle: HTMLElement;
     dialogLocation: HTMLElement;
     closeBtn: HTMLButtonElement;
@@ -52,8 +54,10 @@ function buildGallery(images: ImageData[]): GalleryFixture {
 
     const dialogImg = document.createElement('img');
     dialogImg.className = 'dialog-img';
-    // Simulate cached image so the preload wait is skipped in tests
-    Object.defineProperty(dialogImg, 'complete', { get: () => true, configurable: true });
+
+    const dialogFallback = document.createElement('p');
+    dialogFallback.className = 'dialog-fallback';
+    dialogFallback.hidden = true;
 
     const dialogTitle = document.createElement('span');
     dialogTitle.className = 'dialog-title';
@@ -70,9 +74,9 @@ function buildGallery(images: ImageData[]): GalleryFixture {
     const nextBtn = document.createElement('button');
     nextBtn.dataset.next = '';
 
-    dialog.append(dialogImg, dialogTitle, dialogLocation, closeBtn, prevBtn, nextBtn);
+    dialog.append(dialogImg, dialogFallback, dialogTitle, dialogLocation, closeBtn, prevBtn, nextBtn);
 
-    return { gridEl, dialog, thumbBtns, thumbImgs, dialogImg, dialogTitle, dialogLocation, closeBtn, prevBtn, nextBtn };
+    return { gridEl, dialog, thumbBtns, thumbImgs, dialogImg, dialogFallback, dialogTitle, dialogLocation, closeBtn, prevBtn, nextBtn };
 }
 
 const TEST_IMAGES: ImageData[] = [
@@ -80,6 +84,55 @@ const TEST_IMAGES: ImageData[] = [
     { display: '/img/b.jpg', alt: 'Image B', title: 'Title B', location: 'Location B' },
     { display: '/img/c.jpg', alt: 'Image C', title: 'Title C', location: 'Location C' },
 ];
+
+// Stands in for `new Image()`, since jsdom never loads images. Photos count as already cached
+// (complete as soon as src is set) unless a test holds them back, then settles them itself.
+const held = new Set<string>();
+let loading: FakeImage[] = [];
+
+class FakeImage extends EventTarget {
+    complete = true;
+    naturalWidth = 0;
+    #src = '';
+
+    get src(): string {
+        return this.#src;
+    }
+
+    set src(value: string) {
+        this.#src = value;
+        this.complete = !held.has(value);
+        this.naturalWidth = this.complete ? 100 : 0;
+        loading.push(this);
+    }
+
+    settle(loaded: boolean): void {
+        this.complete = true;
+        this.naturalWidth = loaded ? 100 : 0;
+        this.dispatchEvent(new Event(loaded ? 'load' : 'error'));
+    }
+}
+
+function requestedSrcs(): string[] {
+    return loading.map(img => img.src);
+}
+
+async function settlePhoto(image: ImageData, loaded = true): Promise<void> {
+    held.delete(image.display);
+    loading.filter(img => img.src === image.display && !img.complete).forEach(img => img.settle(loaded));
+    await flush();
+}
+
+// Lets every already-resolved promise in the script run
+async function flush(): Promise<void> {
+    await new Promise(resolve => setTimeout(resolve));
+}
+
+beforeEach(() => {
+    held.clear();
+    loading = [];
+    vi.stubGlobal('Image', FakeImage);
+});
 
 function syncVTMock(): void {
     (document as unknown as VTDocument).startViewTransition = vi.fn((cb: () => void) => {
@@ -380,6 +433,205 @@ describe('Requirement: Screen reader navigation', () => {
         initGallery(gridEl, dialog);
         expect(dialog.contains(prevBtn)).toBe(true);
         expect(dialog.contains(nextBtn)).toBe(true);
+    });
+});
+
+describe('Requirement: A photo and its caption always change together', () => {
+    const PHOTOS: ImageData[] = [
+        ...TEST_IMAGES,
+        { display: '/img/d.jpg', alt: 'Image D', title: 'Title D', location: 'Location D' },
+        { display: '/img/e.jpg', alt: 'Image E', title: 'Title E', location: 'Location E' },
+    ];
+
+    function expectShown({ dialogImg, dialogFallback, dialogTitle, dialogLocation }: GalleryFixture, image: ImageData): void {
+        expect(dialogImg.getAttribute('src')).toBe(image.display);
+        expect(dialogImg.alt).toBe(image.alt);
+        expect(dialogImg.hidden).toBe(false);
+        expect(dialogFallback.hidden).toBe(true);
+        expect(dialogTitle.textContent).toBe(image.title);
+        expect(dialogLocation.textContent).toBe(image.location);
+    }
+
+    async function openFirst(images: ImageData[]): Promise<GalleryFixture> {
+        syncVTMock();
+        const gallery = buildGallery(images);
+        initGallery(gallery.gridEl, gallery.dialog);
+        gallery.thumbBtns[0]!.click();
+        await flush();
+        return gallery;
+    }
+
+    it('keeps the current photo and caption until the next photo has loaded', async () => {
+        held.add('/img/b.jpg');
+        const gallery = await openFirst(PHOTOS);
+        gallery.nextBtn.click();
+        await flush();
+        expectShown(gallery, PHOTOS[0]!);
+        await settlePhoto(PHOTOS[1]!);
+        expectShown(gallery, PHOTOS[1]!);
+    });
+
+    it('goes straight to the last photo asked for, whatever order photos load in', async () => {
+        held.add('/img/b.jpg').add('/img/c.jpg').add('/img/d.jpg');
+        const gallery = await openFirst(PHOTOS);
+        gallery.nextBtn.click();
+        gallery.nextBtn.click();
+        gallery.nextBtn.click();
+        await settlePhoto(PHOTOS[2]!);
+        expectShown(gallery, PHOTOS[0]!);
+        await settlePhoto(PHOTOS[3]!);
+        expectShown(gallery, PHOTOS[3]!);
+        await settlePhoto(PHOTOS[1]!);
+        expectShown(gallery, PHOTOS[3]!);
+    });
+
+    it('shows the description in place of a photo that fails to load, and moves on from it', async () => {
+        held.add('/img/b.jpg');
+        const gallery = await openFirst(PHOTOS);
+        gallery.nextBtn.click();
+        await settlePhoto(PHOTOS[1]!, false);
+        expect(gallery.dialogImg.hidden).toBe(true);
+        expect(gallery.dialogImg.hasAttribute('src')).toBe(false);
+        expect(gallery.dialogFallback.hidden).toBe(false);
+        expect(gallery.dialogFallback.textContent).toBe('Image B');
+        expect(gallery.dialogTitle.textContent).toBe('Title B');
+        gallery.nextBtn.click();
+        await flush();
+        expectShown(gallery, PHOTOS[2]!);
+    });
+
+    it('opens the lightbox only once its photo has loaded', async () => {
+        held.add('/img/a.jpg');
+        const gallery = await openFirst(PHOTOS);
+        expect(gallery.dialog.showModal).not.toHaveBeenCalled();
+        await settlePhoto(PHOTOS[0]!);
+        expect(gallery.dialog.showModal).toHaveBeenCalled();
+        expectShown(gallery, PHOTOS[0]!);
+    });
+
+    it('loads the photos on either side ahead of time, on open and after each move', async () => {
+        const gallery = await openFirst(PHOTOS);
+        expect(requestedSrcs().sort()).toEqual(['/img/a.jpg', '/img/b.jpg', '/img/e.jpg']);
+        gallery.nextBtn.click();
+        await flush();
+        expect(requestedSrcs().sort()).toEqual(['/img/a.jpg', '/img/b.jpg', '/img/c.jpg', '/img/e.jpg']);
+    });
+});
+
+describe('Requirement: Closing lands on the photo that was on screen', () => {
+    // Opens the first photo, attached to the page so that focus works
+    async function openFirst(): Promise<GalleryFixture & { scrolls: ReturnType<typeof vi.fn>[] }> {
+        const gallery = buildGallery(TEST_IMAGES);
+        document.body.replaceChildren(gallery.gridEl, gallery.dialog);
+        // jsdom has no scrollIntoView
+        const scrolls = gallery.thumbBtns.map(btn => {
+            const scroll = vi.fn();
+            btn.scrollIntoView = scroll;
+            return scroll;
+        });
+        initGallery(gallery.gridEl, gallery.dialog);
+        gallery.thumbBtns[0]!.click();
+        await flush();
+        return { ...gallery, scrolls };
+    }
+
+    function placeThumb(btn: HTMLButtonElement, top: number): void {
+        vi.spyOn(btn, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 100, 100));
+    }
+
+    afterEach(() => document.body.replaceChildren());
+
+    it('moves focus to the thumbnail of the last photo shown', async () => {
+        syncVTMock();
+        const { thumbBtns, nextBtn, closeBtn } = await openFirst();
+        nextBtn.click();
+        closeBtn.click();
+        await flush();
+        expect(document.activeElement).toBe(thumbBtns[1]);
+    });
+
+    it('does the same without view transitions', async () => {
+        const { thumbBtns, nextBtn, closeBtn, scrolls } = await openFirst();
+        placeThumb(thumbBtns[1]!, 5000);
+        nextBtn.click();
+        closeBtn.click();
+        await flush();
+        expect(document.activeElement).toBe(thumbBtns[1]);
+        expect(scrolls[1]).toHaveBeenCalled();
+    });
+
+    it.each([
+        ['below the window', 5000],
+        ['above the window', -500],
+        ['partly cut off', window.innerHeight - 50],
+    ])('scrolls to a thumbnail that is %s', async (_where, top) => {
+        syncVTMock();
+        const { thumbBtns, nextBtn, closeBtn, scrolls } = await openFirst();
+        placeThumb(thumbBtns[1]!, top);
+        nextBtn.click();
+        closeBtn.click();
+        await flush();
+        expect(scrolls[1]).toHaveBeenCalledWith({ block: 'center', behavior: 'instant' });
+    });
+
+    it('treats a thumbnail under the fixed nav as out of view', async () => {
+        syncVTMock();
+        const { thumbBtns, nextBtn, closeBtn, scrolls } = await openFirst();
+        thumbBtns[1]!.style.scrollMarginTop = '64px';
+        placeThumb(thumbBtns[1]!, 30);
+        nextBtn.click();
+        closeBtn.click();
+        await flush();
+        expect(scrolls[1]).toHaveBeenCalled();
+    });
+
+    it('leaves the page where it is when the thumbnail is fully in view', async () => {
+        syncVTMock();
+        const { thumbBtns, nextBtn, closeBtn, scrolls } = await openFirst();
+        placeThumb(thumbBtns[1]!, 200);
+        nextBtn.click();
+        closeBtn.click();
+        await flush();
+        scrolls.forEach(scroll => expect(scroll).not.toHaveBeenCalled());
+    });
+
+    it('drops a photo that is still loading', async () => {
+        syncVTMock();
+        held.add('/img/b.jpg');
+        const { thumbBtns, dialogImg, dialogTitle, nextBtn, closeBtn } = await openFirst();
+        nextBtn.click();
+        closeBtn.click();
+        await settlePhoto(TEST_IMAGES[1]!);
+        expect(document.activeElement).toBe(thumbBtns[0]);
+        expect(dialogImg.getAttribute('src')).toBe('/img/a.jpg');
+        expect(dialogTitle.textContent).toBe('Title A');
+    });
+
+    it('ignores navigation once closing has begun', async () => {
+        syncVTMock();
+        const { thumbBtns, dialogImg, nextBtn, closeBtn } = await openFirst();
+        // Real browsers run the callback a moment after startViewTransition is called
+        let runCallback!: () => void;
+        (document as unknown as VTDocument).startViewTransition = vi.fn((cb: () => void) => {
+            runCallback = cb;
+            return { finished: new Promise<void>(() => {}) };
+        });
+        closeBtn.click();
+        nextBtn.click();
+        runCallback();
+        await flush();
+        expect(dialogImg.getAttribute('src')).toBe('/img/a.jpg');
+        expect(document.activeElement).toBe(thumbBtns[0]);
+    });
+
+    it('has already revealed and loaded a thumbnail that was never scrolled into view', async () => {
+        syncVTMock();
+        const { thumbImgs, nextBtn } = await openFirst();
+        thumbImgs[1]!.loading = 'lazy';
+        nextBtn.click();
+        await flush();
+        expect(thumbImgs[1]!.classList.contains('visible')).toBe(true);
+        expect(thumbImgs[1]!.loading).toBe('eager');
     });
 });
 

@@ -1,6 +1,6 @@
 ---
 interface GalleryImage {
-    thumbnail: { src: string };
+    thumbnail: { src: string; attributes: { height?: number } };
     display: { src: string };
     title: string;
     location: string;
@@ -29,6 +29,7 @@ const { allImages } = Astro.props;
                     src={image.thumbnail.src}
                     alt={image.alt}
                     width={400}
+                    height={image.thumbnail.attributes.height}
                     class="thumb-img"
                     loading="lazy"
                 />
@@ -39,15 +40,24 @@ const { allImages } = Astro.props;
 
 <dialog class="photo-dialog" aria-label="Photo viewer">
     <button class="dialog-close" data-close aria-label="Close photo viewer">&#10005;</button>
-    <img class="dialog-img" src="" alt="" />
+    <img class="dialog-img" src="" alt="" decoding="sync" />
+    <p class="dialog-fallback" hidden></p>
     <div class="dialog-strip">
         <div class="dialog-meta" aria-live="polite">
             <span class="dialog-title"></span>
             <span class="dialog-location"></span>
         </div>
     </div>
-    <button class="sr-only" data-prev aria-label="Previous photo">Previous</button>
-    <button class="sr-only" data-next aria-label="Next photo">Next</button>
+    <button class="dialog-arrow" data-prev aria-label="Previous photo">
+        <span class="arrow-circle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7" /></svg>
+        </span>
+    </button>
+    <button class="dialog-arrow" data-next aria-label="Next photo">
+        <span class="arrow-circle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7" /></svg>
+        </span>
+    </button>
 </dialog>
 
 <style>
@@ -87,6 +97,8 @@ const { allImages } = Astro.props;
         background: none;
         border: none;
         cursor: pointer;
+        /* Keeps thumbnails clear of the fixed nav when the page scrolls to them */
+        scroll-margin-top: var(--space-16);
     }
 
     /* Thumbnail image */
@@ -140,28 +152,95 @@ const { allImages } = Astro.props;
         }
     }
 
-    /* Close button */
+    /* Close button and arrows: white on dark circles, so they show up on any photo */
+    .dialog-close,
+    .arrow-circle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        color: rgb(255 255 255 / 0.8);
+        background: rgb(0 0 0 / 0.5);
+        transition: color 150ms ease, background 150ms ease;
+    }
+
+    .dialog-close:hover,
+    .dialog-arrow:hover .arrow-circle {
+        color: white;
+        background: rgb(0 0 0 / 0.7);
+    }
+
+    .dialog-close:focus-visible,
+    .dialog-arrow:focus-visible .arrow-circle {
+        outline: 2px solid white;
+        outline-offset: 2px;
+    }
+
     .dialog-close {
         position: absolute;
         top: var(--space-4);
         right: var(--space-4);
         z-index: 1;
-        background: none;
         border: none;
-        color: white;
         cursor: pointer;
-        font-size: var(--text-xl);
-        width: 44px;
-        height: 44px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        opacity: 0.8;
-        transition: opacity 150ms ease;
+        font-size: var(--text-base);
     }
 
-    .dialog-close:hover {
-        opacity: 1;
+    /* The clickable strip is bigger than the circle, so a near miss doesn't close the lightbox */
+    .dialog-arrow {
+        position: absolute;
+        top: 25%;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        width: 80px;
+        height: 50%;
+        padding: 0 var(--space-4);
+        border: none;
+        outline: none;
+        background: none;
+        cursor: pointer;
+        transition: opacity 200ms ease;
+    }
+
+    .dialog-arrow[data-prev] {
+        left: 0;
+    }
+
+    .dialog-arrow[data-next] {
+        right: 0;
+        justify-content: flex-end;
+    }
+
+    .arrow-circle {
+        flex-shrink: 0;
+    }
+
+    .arrow-circle svg {
+        width: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* The lightbox fills the window, so it stops being hovered when the cursor leaves the window */
+    .photo-dialog:not(:hover) .dialog-arrow:not(:focus-visible) {
+        opacity: 0;
+    }
+
+    /* Touch screens swipe instead, so only screen readers get the arrows */
+    @media (hover: none) {
+        .dialog-arrow {
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
     }
 
     .dialog-img {
@@ -169,6 +248,18 @@ const { allImages } = Astro.props;
         width: 100%;
         min-height: 0;
         object-fit: contain;
+    }
+
+    /* The global display rule for images would otherwise win over the attribute */
+    .dialog-img[hidden] {
+        display: none;
+    }
+
+    /* Stands in for a photo that didn't load. Safari doesn't reliably show an image's alt text */
+    .dialog-fallback {
+        margin: auto;
+        padding: 0 var(--space-16);
+        color: white;
     }
 
     /* Metadata strip */
@@ -200,18 +291,6 @@ const { allImages } = Astro.props;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-    }
-
-    .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
     }
 </style>
 

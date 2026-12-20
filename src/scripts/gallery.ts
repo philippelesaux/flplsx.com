@@ -17,8 +17,13 @@ function setVTName(el: HTMLElement, name: string): void {
     }
 }
 
+function hasFailed(photo: HTMLImageElement): boolean {
+    return photo.complete && photo.naturalWidth === 0;
+}
+
 export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () => void {
     const dialogImg = dialog.querySelector<HTMLImageElement>('.dialog-img')!;
+    const dialogFallback = dialog.querySelector<HTMLElement>('.dialog-fallback')!;
     const dialogTitle = dialog.querySelector<HTMLElement>('.dialog-title')!;
     const dialogLocation = dialog.querySelector<HTMLElement>('.dialog-location')!;
     const buttons = Array.from(gridEl.querySelectorAll<HTMLButtonElement>('.thumb-btn'));
@@ -34,15 +39,72 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         location: btn.dataset.location ?? '',
     }));
 
-    let currentIndex = 0;
-    let transitioning = false;
+    // Holding on to loaded photos keeps them cached, so the lightbox can swap them in instantly
+    const photos = new Map<string, HTMLImageElement>();
 
-    function populate(index: number): void {
+    let currentIndex = 0;
+    let requestedIndex = 0;
+    let transitioning = false;
+    let closing = false;
+
+    function wrap(index: number): number {
+        return (index + images.length) % images.length;
+    }
+
+    function startLoading(index: number): HTMLImageElement {
+        const { src } = images[index]!;
+        const existing = photos.get(src);
+        if (existing && !hasFailed(existing)) return existing;
+        const photo = new Image();
+        photo.src = src;
+        photos.set(src, photo);
+        return photo;
+    }
+
+    async function settled(photo: HTMLImageElement): Promise<void> {
+        await new Promise<void>(resolve => {
+            photo.addEventListener('load', () => resolve(), { signal, once: true });
+            photo.addEventListener('error', () => resolve(), { signal, once: true });
+        });
+    }
+
+    // Closing shrinks the photo into its thumbnail, which may never have been scrolled into view
+    function revealThumb(index: number): void {
+        const thumb = thumbImgs[index]!;
+        thumb.loading = 'eager';
+        thumb.classList.add('visible');
+    }
+
+    function returnToThumb(index: number): void {
+        const btn = buttons[index]!;
+        const { top, bottom } = btn.getBoundingClientRect();
+        const navClearance = parseFloat(getComputedStyle(btn).scrollMarginTop) || 0;
+        if (top < navClearance || bottom > window.innerHeight) {
+            btn.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+        btn.focus({ preventScroll: true });
+    }
+
+    // Only call this with a photo that has loaded or failed, so it never sits under the wrong caption
+    function show(index: number, photo: HTMLImageElement): void {
         const img = images[index]!;
-        dialogImg.src = img.src;
+        const failed = hasFailed(photo);
+        currentIndex = index;
+        if (failed) {
+            dialogImg.removeAttribute('src');
+        } else {
+            dialogImg.src = img.src;
+        }
         dialogImg.alt = img.alt;
+        dialogImg.hidden = failed;
+        dialogFallback.textContent = img.alt;
+        dialogFallback.hidden = !failed;
         dialogTitle.textContent = img.title;
         dialogLocation.textContent = img.location;
+
+        revealThumb(index);
+        startLoading(wrap(index + 1));
+        startLoading(wrap(index - 1));
     }
 
     async function openDialog(index: number): Promise<void> {
@@ -50,15 +112,11 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         transitioning = true;
         buttons.forEach(btn => setVTName(btn, ''));
         setVTName(dialogImg, '');
-        currentIndex = index;
+        requestedIndex = index;
 
-        populate(index);
-        if (!dialogImg.complete) {
-            await new Promise<void>(resolve => {
-                dialogImg.onload = () => resolve();
-                dialogImg.onerror = () => resolve();
-            });
-        }
+        const photo = startLoading(index);
+        if (!photo.complete) await settled(photo);
+        show(index, photo);
 
         if (doc.startViewTransition) {
             setVTName(buttons[index]!, 'active-photo');
@@ -77,6 +135,8 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
 
     async function closeDialog(): Promise<void> {
         if (transitioning) return;
+        closing = true;
+        requestedIndex = currentIndex;
         if (doc.startViewTransition) {
             transitioning = true;
             setVTName(dialogImg, 'active-photo');
@@ -84,17 +144,25 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
                 setVTName(dialogImg, '');
                 setVTName(buttons[currentIndex]!, 'active-photo');
                 dialog.close();
+                returnToThumb(currentIndex);
             }).finished;
             setVTName(buttons[currentIndex]!, '');
             transitioning = false;
         } else {
             dialog.close();
+            returnToThumb(currentIndex);
         }
+        closing = false;
     }
 
-    function navigate(delta: number): void {
-        currentIndex = (currentIndex + delta + images.length) % images.length;
-        populate(currentIndex);
+    async function navigate(delta: number): Promise<void> {
+        if (closing) return;
+        const index = wrap(requestedIndex + delta);
+        requestedIndex = index;
+
+        const photo = startLoading(index);
+        if (!photo.complete) await settled(photo);
+        if (requestedIndex === index) show(index, photo);
     }
 
     buttons.forEach((btn, i) => {
