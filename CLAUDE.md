@@ -10,7 +10,12 @@ npm run build     # Type-check (astro check) then build to ./dist/
 npm run preview   # Preview production build locally
 npm run test      # Run Vitest (src/scripts/**/*.test.ts)
 npm run test:ui   # Run Vitest with browser UI
+npm run test:e2e  # Build, then run all of e2e/ (checks and screenshots) at desktop and phone size
+npm run shots     # Build, then save screenshots to screenshots/<desktop|phone>/ (gitignored)
+npm run verify    # Everything: Vitest, type-check and build, Playwright checks, screenshots
 ```
+
+Playwright needs its browsers once per machine: `npx playwright install chromium webkit`.
 
 Portfolio JPEGs (`src/data/portfolio/*.jpg`) are stored in **Git LFS** — run `git lfs pull` after cloning if images are missing.
 
@@ -59,36 +64,19 @@ JS expresses state by toggling semantic class names (`.active`, `.visible`, `.op
 
 `tsconfig.json` extends `astro/tsconfigs/strictest` — strict mode is on throughout.
 
-## OpenSpec
+## Workflow
 
-This repo uses **OpenSpec** (`/opsx:*` slash commands) for structured change management. All significant work goes through a proposal → design → specs → tasks → implementation → archive workflow.
+This is a one-person project. The goal is to iterate quickly and verify the result.
 
-### Directory layout
+- **No planning documents.** Don't write proposals, design docs, specs or task lists, and don't explain engineering decisions unless asked.
+- **Start building.** Ask first only when it's unclear what a visitor should see or be able to do. For a larger change, say in a few lines what will change and how you'll check it, then go.
+- **Verify before finishing.** Run `npm run verify`. For anything visual, open the affected screenshots in `screenshots/` and look at them at both sizes.
+- **Check visual changes in real Safari** with the `safari-mcp` tools, when available, at phone width (393px) and desktop width. Playwright's WebKit misses some things, such as background blur. This is Safari on the Mac, so touch, the collapsing toolbars and smoothness still need the user's iPhone: say so when a change affects them.
+- **Report briefly.** Say what a visitor will notice, whether `verify` passed, and show the relevant screenshots.
 
-```
-openspec/
-  specs/
-    <capability>/   ← one flat directory per capability
-      spec.md
-  changes/          ← active changes in progress
-    archive/        ← completed and archived changes
-```
+Add a check to `e2e/site.spec.ts` when a change adds layout or behaviour that could break unnoticed and that jsdom can't test. Keep the suite small. Don't add pixel comparisons: the gallery order changes on every build. When a new page or state is worth seeing, add it to `e2e/shots.spec.ts`.
 
-Specs are **flat** — one level deep only. OpenSpec cannot traverse subdirectories.
-
-Specs describe **user-observable behaviour** only — what the site does, not how it is built. Implementation conventions, module contracts, and tooling setup belong in this file (CLAUDE.md), not in specs.
-
-### Key conventions
-
-- **Before starting new work**: run `/opsx:new` to create a change and step through artifacts one at a time. Use `/opsx:propose` only when the user explicitly asks for a quick or all-in-one proposal (e.g. "propose only", "quick proposal"). Default to `new`.
-- **Specs are the source of truth**: `openspec/specs/` holds what the system currently does; changes accumulate delta specs that sync to main on archive
-- **Active changes** are in `openspec/changes/<name>/` with `proposal.md`, `design.md`, `specs/`, and `tasks.md`
-- **Implementation**: `/opsx:apply` works through `tasks.md` checkboxes; mark each task complete as you go
-- **Archive**: run `/opsx:verify` before `/opsx:archive` — verify syncs delta specs to `openspec/specs/`
-
-### When to skip the workflow
-
-Trivial changes (typos, copy edits, single-line fixes) don't need a change. Use judgment — if a change affects architecture, introduces a pattern, or touches multiple files, use OpenSpec.
+`openspec/` is frozen history from an earlier workflow. Don't update it, don't treat its specs as current, and don't use the `/opsx:*` commands unless asked.
 
 ## Conventions
 
@@ -142,7 +130,7 @@ src/scripts/
 
 ### TDD for scripts
 
-`openspec/config.yaml` requires TDD for any task that changes behaviour in `src/scripts/*.ts`: write the test first (spec Requirement → `describe`, Scenario → `it`), confirm it fails, then implement. CSS, template, JSON, and config changes skip TDD.
+When a change alters behaviour in `src/scripts/*.ts`, write the test first, confirm it fails, then implement. CSS, template, JSON, and config changes skip TDD.
 
 ### SOLID principles
 
