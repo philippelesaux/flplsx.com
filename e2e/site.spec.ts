@@ -173,27 +173,39 @@ test('touch screens have no visible arrows, but screen readers still get them', 
 
 test('a slow photo never appears under the wrong caption', async ({ page }) => {
   await page.goto('/');
-  const srcs = await page
-    .locator('.thumb-btn')
-    .evaluateAll((btns) => btns.map((btn) => (btn as HTMLElement).dataset['display'] ?? ''));
+  const thumbs = page.locator('.thumb-btn');
+  const srcs = await thumbs.evaluateAll((btns) => btns.map((btn) => (btn as HTMLElement).dataset['display'] ?? ''));
+  const titles = await thumbs.evaluateAll((btns) => btns.map((btn) => (btn as HTMLElement).dataset['title'] ?? ''));
+  // Hero slides use the same photo files as the lightbox, and the gallery order changes on every build.
+  // A photo already on the page can skip the held-back request (Linux WebKit does), so slow down one that isn't.
+  const onPage = await page
+    .locator('img')
+    .evaluateAll((imgs) => imgs.map((img) => new URL((img as HTMLImageElement).src).pathname));
+  const index = srcs.findIndex((_, i) => i + 1 < srcs.length && !onPage.includes(srcs[i + 1]!));
+  expect(index, 'a gallery photo whose next photo is not on the page yet').toBeGreaterThanOrEqual(0);
+
   let release = (): void => {};
   const released = new Promise<void>((resolve) => (release = resolve));
-  await page.route(`**${srcs[1]}`, async (route) => {
+  await page.route(`**${srcs[index + 1]}`, async (route) => {
     await released;
     await route.continue();
   });
 
-  const { lightbox, title, titles } = await openFirstPhoto(page);
+  await thumbs.nth(index).click();
+  const lightbox = page.locator('.photo-dialog');
+  await expect(lightbox).toBeVisible();
+  const title = lightbox.locator('.dialog-title');
   const photo = lightbox.locator('.dialog-img');
+  await expect(title).toHaveText(titles[index]!);
   await page.keyboard.press('ArrowRight');
   // Two frames, so a caption that didn't wait would have changed by now
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await expect(title).toHaveText(titles[0]!);
-  await expect(photo).toHaveAttribute('src', srcs[0]!);
+  await expect(title).toHaveText(titles[index]!);
+  await expect(photo).toHaveAttribute('src', srcs[index]!);
 
   release();
-  await expect(title).toHaveText(titles[1]!);
-  await expect(photo).toHaveAttribute('src', srcs[1]!);
+  await expect(title).toHaveText(titles[index + 1]!);
+  await expect(photo).toHaveAttribute('src', srcs[index + 1]!);
 });
 
 test('closing lands on the thumbnail of the last photo viewed', async ({ page }) => {
