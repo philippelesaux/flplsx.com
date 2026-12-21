@@ -18,8 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Portfolio photos live in Git LFS. Cache them, keyed on the set of LFS objects,
-      # so a run only downloads them again when a photo is added, removed or replaced.
+      # Portfolio photos live in Git LFS. Cache them, keyed on the set of LFS objects.
+      # A PR can only read its own caches and main's, and CI never runs on main, so each new PR
+      # downloads the photos once; later pushes to the same PR reuse them. Caches are only
+      # saved when the run passes.
       - name: List LFS objects
         run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-objects
       - name: Restore LFS cache
@@ -27,7 +29,7 @@ jobs:
         with:
           path: .git/lfs
           key: lfs-${{ hashFiles('.lfs-objects') }}
-          # A new photo restores the last cache, so only the new objects are downloaded.
+          # Within a PR, a new photo restores the last cache, so only the new objects are downloaded.
           restore-keys: lfs-
       - name: Pull LFS photos
         run: git lfs pull
