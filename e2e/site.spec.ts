@@ -144,6 +144,19 @@ test('only the hero photo itself opens the lightbox, and closing returns to it',
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+test('the page behind the lightbox does not scroll', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Playwright has no wheel or swipe scrolling for mobile WebKit');
+  await page.goto('/');
+  await page.locator('[data-hero] .slide.active .photo-btn').click();
+  await expect(page.locator('.photo-dialog')).toBeVisible();
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(500); // Nothing to wait for when the page rightly stays put
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 async function openFirstPhoto(page: Page): Promise<{ lightbox: Locator; title: Locator; titles: string[] }> {
   const thumbs = page.locator('.thumb-btn');
   const titles = await thumbs.evaluateAll((btns) => btns.map((btn) => (btn as HTMLElement).dataset['title'] ?? ''));

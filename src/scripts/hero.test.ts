@@ -17,7 +17,7 @@ function buildLightbox(): HTMLElement {
     return document.createElement('dialog');
 }
 
-describe('Requirement: Carousel initialises with the first image active', () => {
+describe('Requirement: The hero starts with the first image active', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
@@ -31,7 +31,7 @@ describe('Requirement: Carousel initialises with the first image active', () => 
     });
 });
 
-describe('Requirement: Carousel auto-advances via crossfade', () => {
+describe('Requirement: The hero advances by itself via crossfade', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 

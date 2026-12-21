@@ -150,7 +150,7 @@ describe('Requirement: Thumbnail opens full-size image in a dialog', () => {
     it('Scenario: Thumbnail click opens dialog', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg, dialogTitle, dialogLocation } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         expect(dialog.showModal).toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('Requirement: Dialog is dismissible', () => {
     it('Scenario: Close button closes dialog', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, closeBtn } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         closeBtn.click();
@@ -176,7 +176,7 @@ describe('Requirement: Dialog is dismissible', () => {
     it('Scenario: Backdrop click closes dialog', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         dialog.click();
@@ -189,7 +189,7 @@ describe('Requirement: Dialog is dismissible', () => {
         // THEN the dialog SHALL close
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
 
@@ -213,7 +213,7 @@ describe('Requirement: Dialog is dismissible', () => {
         // THEN the dialog SHALL remain open
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
 
@@ -237,7 +237,7 @@ describe('Requirement: View Transitions morph animation on open and close', () =
     it('Scenario: Escape key close triggers morph animation', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         const cancelEvent = new Event('cancel', { cancelable: true });
@@ -251,7 +251,7 @@ describe('Requirement: View Transitions morph animation on open and close', () =
     it('Scenario: View Transitions unavailable — dialog opens directly', async () => {
         // No startViewTransition on document — fallback path
         const { gridEl, dialog, thumbBtns } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         expect(dialog.showModal).toHaveBeenCalled();
@@ -266,7 +266,7 @@ describe('Requirement: Transitioning guard prevents concurrent close calls', () 
         // Phase 1: open with a sync VT mock so transitioning resets to false after open
         syncVTMock();
         const { gridEl, dialog, thumbBtns, closeBtn } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush(); // openDialog settles, transitioning = false
 
@@ -303,7 +303,7 @@ describe('Requirement: Dialog displays the selected image immediately on open', 
         // First open — image A
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
 
         thumbBtns[0]!.click();
         await flush();
@@ -334,7 +334,7 @@ describe('Requirement: Keyboard arrow navigation', () => {
     it('Scenario: ArrowRight navigates to the next photo', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -344,7 +344,7 @@ describe('Requirement: Keyboard arrow navigation', () => {
     it('Scenario: ArrowLeft navigates to the previous photo', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[1]!.click();
         await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
@@ -354,7 +354,7 @@ describe('Requirement: Keyboard arrow navigation', () => {
     it('Scenario: Navigation wraps at boundaries', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[2]!.click();
         await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -385,7 +385,7 @@ describe('Requirement: Swipe gesture navigation', () => {
     it('Scenario: Swipe left navigates to the next photo', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         dispatchSwipe(dialog, -80);
@@ -395,7 +395,7 @@ describe('Requirement: Swipe gesture navigation', () => {
     it('Scenario: Swipe right navigates to the previous photo', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[1]!.click();
         await flush();
         dispatchSwipe(dialog, 80);
@@ -405,7 +405,7 @@ describe('Requirement: Swipe gesture navigation', () => {
     it('Scenario: Vertical swipe does not navigate', async () => {
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogImg } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         dispatchSwipe(dialog, 20, 100);
@@ -419,7 +419,7 @@ describe('Requirement: Screen reader navigation', () => {
         // textContent changes — here we verify the DOM updates on navigate
         syncVTMock();
         const { gridEl, dialog, thumbBtns, dialogTitle, dialogLocation } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         thumbBtns[0]!.click();
         await flush();
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -429,7 +429,7 @@ describe('Requirement: Screen reader navigation', () => {
 
     it('Scenario: Previous and next controls are reachable by screen readers', () => {
         const { gridEl, dialog, prevBtn, nextBtn } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         expect(dialog.contains(prevBtn)).toBe(true);
         expect(dialog.contains(nextBtn)).toBe(true);
     });
@@ -454,7 +454,7 @@ describe('Requirement: A photo and its caption always change together', () => {
     async function openFirst(images: ImageData[]): Promise<GalleryFixture> {
         syncVTMock();
         const gallery = buildGallery(images);
-        initGallery(gallery.gridEl, gallery.dialog);
+        initGallery(gallery.gridEl, gallery.dialog, null);
         gallery.thumbBtns[0]!.click();
         await flush();
         return gallery;
@@ -528,7 +528,7 @@ describe('Requirement: Closing lands on the photo that was on screen', () => {
             btn.scrollIntoView = scroll;
             return scroll;
         });
-        initGallery(gallery.gridEl, gallery.dialog);
+        initGallery(gallery.gridEl, gallery.dialog, null);
         gallery.thumbBtns[0]!.click();
         await flush();
         return { ...gallery, scrolls };
@@ -636,7 +636,7 @@ describe('Requirement: Closing lands on the photo that was on screen', () => {
 
 describe('Requirement: Hero photos open the lightbox', () => {
     // The hero shows photo C, then photo A
-    function openable(): GalleryFixture & { heroBtns: HTMLButtonElement[] } {
+    function buildGalleryWithHero(): GalleryFixture & { heroBtns: HTMLButtonElement[] } {
         const gallery = buildGallery(TEST_IMAGES);
         const heroEl = document.createElement('div');
         const heroBtns = [TEST_IMAGES[2]!, TEST_IMAGES[0]!].map(img => {
@@ -664,7 +664,7 @@ describe('Requirement: Hero photos open the lightbox', () => {
     });
 
     it('Scenario: A hero photo opens, and next follows the gallery order', async () => {
-        const { heroBtns, dialog, dialogTitle, prevBtn } = openable();
+        const { heroBtns, dialog, dialogTitle, prevBtn } = buildGalleryWithHero();
         heroBtns[0]!.click();
         await flush();
         expect(dialog.showModal).toHaveBeenCalled();
@@ -675,7 +675,7 @@ describe('Requirement: Hero photos open the lightbox', () => {
     });
 
     it('Scenario: Closing on the same photo returns to the hero without scrolling', async () => {
-        const { heroBtns, closeBtn } = openable();
+        const { heroBtns, closeBtn } = buildGalleryWithHero();
         // Partly off screen, which would make a thumbnail scroll into view
         vi.spyOn(heroBtns[0]!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -200, 100, 100));
         heroBtns[0]!.click();
@@ -687,7 +687,7 @@ describe('Requirement: Hero photos open the lightbox', () => {
     });
 
     it('Scenario: The photo grows out of the hero and shrinks back into it', async () => {
-        const { heroBtns, thumbBtns, closeBtn } = openable();
+        const { heroBtns, thumbBtns, closeBtn } = buildGalleryWithHero();
         const nameOf = (el: HTMLElement): string => el.style.getPropertyValue('view-transition-name');
         const setProperty = vi.spyOn(heroBtns[0]!.style, 'setProperty');
         const thumbSetProperty = vi.spyOn(thumbBtns[2]!.style, 'setProperty');
@@ -704,7 +704,7 @@ describe('Requirement: Hero photos open the lightbox', () => {
     });
 
     it('Scenario: Closing on another photo lands on its thumbnail, even if the hero has it too', async () => {
-        const { heroBtns, thumbBtns, nextBtn, closeBtn } = openable();
+        const { heroBtns, thumbBtns, nextBtn, closeBtn } = buildGalleryWithHero();
         heroBtns[0]!.click();
         await flush();
         nextBtn.click();
@@ -715,7 +715,7 @@ describe('Requirement: Hero photos open the lightbox', () => {
     });
 
     it('Scenario: Coming back to the opened photo before closing returns to the hero', async () => {
-        const { heroBtns, nextBtn, prevBtn, closeBtn } = openable();
+        const { heroBtns, nextBtn, prevBtn, closeBtn } = buildGalleryWithHero();
         heroBtns[0]!.click();
         await flush();
         nextBtn.click();
@@ -728,7 +728,7 @@ describe('Requirement: Hero photos open the lightbox', () => {
     });
 
     it('Scenario: A photo opened from the gallery closes to the gallery, even after one from the hero', async () => {
-        const { heroBtns, thumbBtns, closeBtn } = openable();
+        const { heroBtns, thumbBtns, closeBtn } = buildGalleryWithHero();
         heroBtns[0]!.click();
         await flush();
         closeBtn.click();
@@ -740,8 +740,19 @@ describe('Requirement: Hero photos open the lightbox', () => {
         expect(document.activeElement).toBe(thumbBtns[2]);
     });
 
+    it('Scenario: The browser closing the lightbox itself still lands on the photo that was on screen', async () => {
+        // Browsers do this when Escape is pressed twice while the lightbox is still opening
+        const { heroBtns, thumbBtns, dialog, nextBtn } = buildGalleryWithHero();
+        heroBtns[0]!.click();
+        await flush();
+        nextBtn.click();
+        await flush();
+        dialog.dispatchEvent(new Event('close'));
+        expect(document.activeElement).toBe(thumbBtns[0]);
+    });
+
     it('Scenario: The lightbox announces it is opening before the photo has loaded', () => {
-        const { heroBtns, dialog } = openable();
+        const { heroBtns, dialog } = buildGalleryWithHero();
         held.add(TEST_IMAGES[2]!.display);
         const onOpen = vi.fn();
         dialog.addEventListener('lightboxopen', onOpen);
@@ -772,7 +783,7 @@ describe('Requirement: Portfolio grid images fade in on scroll', () => {
 
     it('Scenario: Image gains visible class when intersecting', () => {
         const { gridEl, dialog, thumbImgs } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         const entry = { isIntersecting: true, target: thumbImgs[0]! } as unknown as IntersectionObserverEntry;
         capturedObserverCb([entry], {} as IntersectionObserver);
         expect(thumbImgs[0]!.classList.contains('visible')).toBe(true);
@@ -780,7 +791,7 @@ describe('Requirement: Portfolio grid images fade in on scroll', () => {
 
     it('Scenario: Observer stops watching after first intersection', () => {
         const { gridEl, dialog, thumbImgs } = buildGallery(TEST_IMAGES);
-        initGallery(gridEl, dialog);
+        initGallery(gridEl, dialog, null);
         const entry = { isIntersecting: true, target: thumbImgs[0]! } as unknown as IntersectionObserverEntry;
         capturedObserverCb([entry], {} as IntersectionObserver);
         expect(mockUnobserve).toHaveBeenCalledWith(thumbImgs[0]!);

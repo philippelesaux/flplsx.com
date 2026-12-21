@@ -46,7 +46,7 @@ function createPhotoLoader(): (src: string) => HTMLImageElement {
 export function initGallery(
     gridEl: HTMLElement,
     dialog: HTMLDialogElement,
-    heroEl: HTMLElement | null = null,
+    heroEl: HTMLElement | null,
 ): () => void {
     const dialogImg = dialog.querySelector<HTMLImageElement>('.dialog-img')!;
     const dialogFallback = dialog.querySelector<HTMLElement>('.dialog-fallback')!;
@@ -68,8 +68,7 @@ export function initGallery(
 
     const loadPhoto = createPhotoLoader();
 
-    let opener: HTMLElement | null = null;
-    let openedIndex = 0;
+    let opened: { from: HTMLElement; index: number } | null = null;
     let currentIndex = 0;
     let requestedIndex = 0;
     let transitioning = false;
@@ -88,7 +87,7 @@ export function initGallery(
 
     // Back to where the photo was opened from, or to its thumbnail after moving to another photo
     function closingTarget(): HTMLElement {
-        return opener && currentIndex === openedIndex ? opener : buttons[currentIndex]!;
+        return opened?.index === currentIndex ? opened.from : buttons[currentIndex]!;
     }
 
     function returnTo(btn: HTMLElement): void {
@@ -137,8 +136,7 @@ export function initGallery(
     async function openDialog(index: number, from: HTMLElement): Promise<void> {
         if (transitioning) return;
         transitioning = true;
-        opener = from;
-        openedIndex = index;
+        opened = { from, index };
         dialog.dispatchEvent(new Event('lightboxopen'));
         buttons.forEach(btn => setVTName(btn, ''));
         setVTName(dialogImg, '');
@@ -252,6 +250,12 @@ export function initGallery(
     dialog.addEventListener('cancel', (e: Event) => {
         e.preventDefault();
         closeDialog();
+    }, { signal });
+
+    // Pressing Escape twice while the lightbox is opening makes the browser close it without closeDialog
+    dialog.addEventListener('close', () => {
+        const target = closingTarget();
+        if (!target.matches(':focus')) returnTo(target);
     }, { signal });
 
     const observer = new IntersectionObserver(

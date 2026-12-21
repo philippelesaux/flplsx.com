@@ -145,6 +145,13 @@ const { allImages } = Astro.props;
     }
 
     /* Dialog */
+    /* Otherwise scrolling over the lightbox moves the page, and closing lands somewhere else.
+       The gutter stops the page shifting sideways where scrollbars take up space. */
+    :global(:root:has(.photo-dialog[open])) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+    }
+
     .photo-dialog {
         width: 100vw;
         height: 100dvh;

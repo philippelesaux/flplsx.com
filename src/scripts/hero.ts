@@ -10,16 +10,14 @@ export function initHero(root: HTMLElement, lightbox: HTMLElement): () => void {
 
     // Slides are stacked, so the hidden ones must not catch clicks or focus meant for the one on show
     function show(index: number): void {
-        const previous = slides[current]!;
-        const next = slides[index]!;
-        const hadFocus = previous.contains(document.activeElement);
+        const hadFocus = root.querySelector(':focus') !== null;
         current = index;
-        slides.forEach(slide => {
-            slide.classList.toggle('active', slide === next);
-            slide.toggleAttribute('inert', slide !== next);
+        slides.forEach((slide, i) => {
+            slide.classList.toggle('active', i === index);
+            slide.toggleAttribute('inert', i !== index);
         });
         // Otherwise a keyboard user would lose their place on the page at every slide
-        if (hadFocus) next.querySelector<HTMLElement>('.photo-btn')?.focus({ preventScroll: true });
+        if (hadFocus) slides[index]?.querySelector<HTMLElement>('.photo-btn')?.focus({ preventScroll: true });
     }
 
     function pause(): void {
