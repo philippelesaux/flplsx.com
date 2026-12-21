@@ -32,7 +32,7 @@ Personal portfolio site for Philippe LeSaux built with **Astro 7**.
 ### Pages and layout
 
 - `src/layouts/BaseLayout.astro` — HTML shell, fonts, `NavigationBar`, `Footer`, and the scroll-aware nav script
-- `src/pages/index.astro` — home: `Hero` carousel + `PhotoGallery`
+- `src/pages/index.astro` — home: `Hero` slideshow + `PhotoGallery`
 - `src/pages/about.astro` — headshot, bio, contact (Instagram + copy-email button), and `Publications`
 
 ### Content collections
@@ -46,7 +46,7 @@ Defined in `src/content.config.ts` using the `file()` loader:
 
 **Hero selection:** `src/data/hero.json` is a plain JSON array of portfolio ids, edited by hand (it is not a content collection). Its order is the slide order, and its length is the slide count. `index.astro` looks up each id in the portfolio and throws an error naming `hero.json`, which stops the build, if the list is empty or not all strings, if an id isn't in `portfolio.json`, or if an id appears twice. When you remove a photo from the portfolio, remove its id from `hero.json` too.
 
-`index.astro` shuffles the portfolio for the gallery on each build; the hero order doesn't depend on that shuffle. It pre-processes images with `getImage()` (1400px webp for hero/dialog display, 64px webp for each hero slide's blurred backdrop, 400px webp thumbnails) before passing them to `Hero.astro` (`heroImages`) and `PhotoGallery.astro` (`allImages`) as props.
+`index.astro` shuffles the portfolio for the gallery on each build; the hero order doesn't depend on that shuffle. It pre-processes images with `getImage()` (1400px webp for hero/lightbox display, 64px webp for each hero slide's blurred backdrop, 400px webp thumbnails) before passing them to `Hero.astro` (`heroImages`) and `PhotoGallery.astro` (`allImages`) as props.
 
 ### Styling
 
@@ -110,9 +110,9 @@ export function initContact(root: HTMLElement): () => void {
 </script>
 ```
 
-Factories with no listeners (e.g. `initHero`, which runs a `setInterval`) return a teardown that clears whatever they started.
+Factories that start something other than listeners (e.g. `initHero`, which runs a `setInterval`) return a teardown that clears that too.
 
-Factories may take more than one root when they coordinate elements (e.g. `initGallery(gridEl, dialog)`, `initNavigation(navEl, menuEl, heroEl)`). Optional elements are typed `Element | null` and queried without `!`.
+Factories may take more than one root when they coordinate elements (e.g. `initGallery(gridEl, dialog, heroEl)`, `initNavigation(navEl, menuEl, heroEl)`). Optional elements are typed `Element | null` and queried without `!`.
 
 **Why**: Injecting `root` instead of calling `document.querySelector` at module load time makes the script testable with Vitest + jsdom — tests pass in a controlled DOM tree.
 
@@ -121,8 +121,8 @@ Factories may take more than one root when they coordinate elements (e.g. `initG
 ```
 src/scripts/
   contact.ts          ← copy-email button (About page)
-  gallery.ts          ← photo grid + expand dialog
-  hero.ts             ← hero carousel
+  gallery.ts          ← gallery + lightbox
+  hero.ts             ← hero slideshow (pauses on the lightbox's `lightboxopen` event, resumes on `close`)
   navigation.ts       ← mobile menu (hamburger)
   scroll-nav.ts       ← nav scrolled/hero-visible state (BaseLayout)
   test-setup.ts       ← shared Vitest setup (global stubs)

@@ -1,7 +1,11 @@
 ---
 interface HeroImage {
-    src: string;
+    id: string;
+    title: string;
+    location: string;
     alt: string;
+    ratio: number;
+    src: string;
     backdropSrc: string;
 }
 
@@ -16,7 +20,16 @@ const { heroImages } = Astro.props;
     {heroImages.map((image) => (
         <div class="slide">
             <img src={image.backdropSrc} alt="" class="backdrop" />
-            <img src={image.src} alt={image.alt} class="photo" />
+            <div class="frame">
+                <button
+                    class="photo-btn"
+                    style={`--photo-ratio: ${image.ratio}`}
+                    data-photo={image.id}
+                    aria-label={`View ${image.title}, ${image.location}`}
+                >
+                    <img src={image.src} alt={image.alt} class="photo" />
+                </button>
+            </div>
         </div>
     ))}
     <div class="gradient" />
@@ -68,12 +81,36 @@ const { heroImages } = Astro.props;
         filter: blur(24px) brightness(0.55);
     }
 
-    .photo {
+    .frame {
         position: absolute;
         top: var(--hero-inset-top);
         left: var(--hero-inset-x);
         width: calc(100% - 2 * var(--hero-inset-x));
         height: calc(100% - var(--hero-inset-top) - var(--hero-inset-bottom));
+        display: grid;
+        place-items: center;
+        container-type: size;
+    }
+
+    /* As big as fits in the frame while hugging the photo, so only the photo itself is clickable */
+    .photo-btn {
+        width: min(100cqw, 100cqh * var(--photo-ratio));
+        aspect-ratio: var(--photo-ratio);
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+    }
+
+    .photo-btn:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 2px;
+    }
+
+    .photo {
+        display: block;
+        width: 100%;
+        height: 100%;
         object-fit: contain;
     }
 
@@ -92,5 +129,7 @@ const { heroImages } = Astro.props;
 
 <script>
     import { initHero } from '../scripts/hero';
-    initHero(document.querySelector<HTMLElement>('[data-hero]')!);
+    const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+    const lightbox = document.querySelector<HTMLElement>('.photo-dialog')!;
+    initHero(hero, lightbox);
 </script>

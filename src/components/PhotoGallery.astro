@@ -1,5 +1,6 @@
 ---
 interface GalleryImage {
+    id: string;
     thumbnail: { src: string; attributes: { height?: number } };
     display: { src: string };
     title: string;
@@ -19,6 +20,7 @@ const { allImages } = Astro.props;
         <div class="thumb">
             <button
                 class="thumb-btn"
+                data-photo={image.id}
                 data-display={image.display.src}
                 data-title={image.title}
                 data-location={image.location}
@@ -67,6 +69,23 @@ const { allImages } = Astro.props;
 
     :global(::view-transition-group(active-photo)) {
         animation-duration: var(--photo-transition-duration);
+    }
+
+    /* Keep the two copies of the photo lined up as one fades into the other. The lightbox's copy includes
+       the empty space around the photo, so it covers the box; the thumbnail or hero copy fits inside it. */
+    :global(::view-transition-old(active-photo)),
+    :global(::view-transition-new(active-photo)) {
+        height: 100%;
+    }
+
+    :global(::view-transition-old(active-photo)),
+    :global(:root:has(.photo-dialog[open])::view-transition-new(active-photo)) {
+        object-fit: cover;
+    }
+
+    :global(::view-transition-new(active-photo)),
+    :global(:root:has(.photo-dialog[open])::view-transition-old(active-photo)) {
+        object-fit: contain;
     }
 
     /* Grid */
@@ -126,6 +145,13 @@ const { allImages } = Astro.props;
     }
 
     /* Dialog */
+    /* Otherwise scrolling over the lightbox moves the page, and closing lands somewhere else.
+       The gutter stops the page shifting sideways where scrollbars take up space. */
+    :global(:root:has(.photo-dialog[open])) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+    }
+
     .photo-dialog {
         width: 100vw;
         height: 100dvh;
@@ -303,5 +329,6 @@ const { allImages } = Astro.props;
     import { initGallery } from '../scripts/gallery';
     const grid = document.querySelector<HTMLElement>('.gallery-grid')!;
     const dialog = document.querySelector<HTMLDialogElement>('.photo-dialog')!;
-    initGallery(grid, dialog);
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    initGallery(grid, dialog, hero);
 </script>

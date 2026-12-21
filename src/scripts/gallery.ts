@@ -43,13 +43,18 @@ function createPhotoLoader(): (src: string) => HTMLImageElement {
     };
 }
 
-export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () => void {
+export function initGallery(
+    gridEl: HTMLElement,
+    dialog: HTMLDialogElement,
+    heroEl: HTMLElement | null,
+): () => void {
     const dialogImg = dialog.querySelector<HTMLImageElement>('.dialog-img')!;
     const dialogFallback = dialog.querySelector<HTMLElement>('.dialog-fallback')!;
     const dialogTitle = dialog.querySelector<HTMLElement>('.dialog-title')!;
     const dialogLocation = dialog.querySelector<HTMLElement>('.dialog-location')!;
     const buttons = Array.from(gridEl.querySelectorAll<HTMLButtonElement>('.thumb-btn'));
     const thumbImgs = buttons.map(btn => btn.querySelector<HTMLImageElement>('.thumb-img')!);
+    const heroBtns = Array.from(heroEl?.querySelectorAll<HTMLButtonElement>('.photo-btn') ?? []);
     const doc = document as VTDocument;
     const ac = new AbortController();
     const { signal } = ac;
@@ -63,6 +68,7 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
 
     const loadPhoto = createPhotoLoader();
 
+    let opened: { from: HTMLElement; index: number } | null = null;
     let currentIndex = 0;
     let requestedIndex = 0;
     let transitioning = false;
@@ -72,15 +78,23 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         return (index + images.length) % images.length;
     }
 
-    // Closing shrinks the photo into its thumbnail, which may never have been scrolled into view
+    // Closing usually shrinks the photo into its thumbnail, which may never have been scrolled into view
     function revealThumb(index: number): void {
         const thumb = thumbImgs[index]!;
         thumb.loading = 'eager';
         thumb.classList.add('visible');
     }
 
-    function returnToThumb(index: number): void {
-        const btn = buttons[index]!;
+    // Back to where the photo was opened from, or to its thumbnail after moving to another photo
+    function closingTarget(): HTMLElement {
+        return opened?.index === currentIndex ? opened.from : buttons[currentIndex]!;
+    }
+
+    function returnTo(btn: HTMLElement): void {
+        if (heroEl?.contains(btn)) {
+            btn.focus({ preventScroll: true });
+            return;
+        }
         const { top, bottom } = btn.getBoundingClientRect();
         const navClearance = parseFloat(getComputedStyle(btn).scrollMarginTop) || 0;
         if (top < navClearance || bottom > window.innerHeight) {
@@ -119,17 +133,19 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         if (requestedIndex === index) show(index, photo);
     }
 
-    async function openDialog(index: number): Promise<void> {
+    async function openDialog(index: number, from: HTMLElement): Promise<void> {
         if (transitioning) return;
         transitioning = true;
+        opened = { from, index };
+        dialog.dispatchEvent(new Event('lightboxopen'));
         buttons.forEach(btn => setVTName(btn, ''));
         setVTName(dialogImg, '');
         await showWhenReady(index);
 
         if (doc.startViewTransition) {
-            setVTName(buttons[index]!, 'active-photo');
+            setVTName(from, 'active-photo');
             await doc.startViewTransition(() => {
-                setVTName(buttons[index]!, '');
+                setVTName(from, '');
                 dialog.showModal();
                 setVTName(dialogImg, 'active-photo');
             }).finished;
@@ -145,20 +161,21 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
         if (transitioning) return;
         closing = true;
         requestedIndex = currentIndex;
+        const target = closingTarget();
         if (doc.startViewTransition) {
             transitioning = true;
             setVTName(dialogImg, 'active-photo');
             await doc.startViewTransition(() => {
                 setVTName(dialogImg, '');
-                setVTName(buttons[currentIndex]!, 'active-photo');
+                setVTName(target, 'active-photo');
                 dialog.close();
-                returnToThumb(currentIndex);
+                returnTo(target);
             }).finished;
-            setVTName(buttons[currentIndex]!, '');
+            setVTName(target, '');
             transitioning = false;
         } else {
             dialog.close();
-            returnToThumb(currentIndex);
+            returnTo(target);
         }
         closing = false;
     }
@@ -168,7 +185,12 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
     }
 
     buttons.forEach((btn, i) => {
-        btn.addEventListener('click', () => openDialog(i), { signal });
+        btn.addEventListener('click', () => openDialog(i, btn), { signal });
+    });
+
+    heroBtns.forEach(btn => {
+        const index = buttons.findIndex(thumb => thumb.dataset.photo === btn.dataset.photo);
+        if (index !== -1) btn.addEventListener('click', () => openDialog(index, btn), { signal });
     });
 
     dialog.querySelector('[data-close]')!.addEventListener('click', closeDialog, { signal });
@@ -228,6 +250,12 @@ export function initGallery(gridEl: HTMLElement, dialog: HTMLDialogElement): () 
     dialog.addEventListener('cancel', (e: Event) => {
         e.preventDefault();
         closeDialog();
+    }, { signal });
+
+    // Pressing Escape twice while the lightbox is opening makes the browser close it without closeDialog
+    dialog.addEventListener('close', () => {
+        const target = closingTarget();
+        if (!target.matches(':focus')) returnTo(target);
     }, { signal });
 
     const observer = new IntersectionObserver(

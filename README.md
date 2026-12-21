@@ -43,7 +43,7 @@ npm run dev          # http://localhost:4321
 ```text
 src/
 ├── pages/
-│   ├── index.astro         # Home: hero carousel + photo gallery
+│   ├── index.astro         # Home: hero slideshow + gallery
 │   └── about.astro         # Headshot, bio, contact, publications
 ├── layouts/
 │   └── BaseLayout.astro    # HTML shell, fonts, nav, footer

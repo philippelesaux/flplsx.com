@@ -37,7 +37,9 @@ const heroImages = await Promise.all(
     heroEntries.map(async (entry) => {
         const image = await getImage({ src: entry.data.image, width: 1400, format: "webp" });
         const backdrop = await getImage({ src: entry.data.image, width: 64, format: "webp" });
-        return { src: image.src, alt: entry.data.alt, backdropSrc: backdrop.src };
+        const { id, title, location, alt } = entry.data;
+        const { width, height } = entry.data.image;
+        return { id, title, location, alt, ratio: width / height, src: image.src, backdropSrc: backdrop.src };
     })
 );
 

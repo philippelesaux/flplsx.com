@@ -114,6 +114,49 @@ test('a photo opens, moves to the next one, and closes with Escape', async ({ pa
   }).toPass();
 });
 
+test('only the hero photo itself opens the lightbox, and closing returns to it', async ({ page }) => {
+  await page.goto('/');
+  const lightbox = page.locator('.photo-dialog');
+  const photo = page.locator('[data-hero] .slide.active .photo-btn');
+  const name = await photo.getAttribute('aria-label');
+  const box = (await photo.boundingBox())!;
+  const hero = (await page.locator('[data-hero]').boundingBox())!;
+
+  // The blurred area beside the photo on wide screens, or below it on phones
+  const besideX = box.x - hero.x > 40;
+  await page.mouse.click(
+    besideX ? box.x - 20 : box.x + box.width / 2,
+    besideX ? box.y + box.height / 2 : (box.y + box.height + hero.y + hero.height) / 2,
+  );
+  await expect(lightbox).toBeHidden();
+
+  await page.mouse.click(box.x + 10, box.y + 10);
+  await expect(lightbox).toBeVisible();
+  const title = await lightbox.locator('.dialog-title').textContent();
+  expect(name).toContain(title);
+
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(lightbox).toBeHidden({ timeout: 500 });
+  }).toPass();
+  await expect(photo).toBeFocused();
+  await expect(photo).toHaveAttribute('aria-label', name!);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('the page behind the lightbox does not scroll', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Playwright has no wheel or swipe scrolling for mobile WebKit');
+  await page.goto('/');
+  await page.locator('[data-hero] .slide.active .photo-btn').click();
+  await expect(page.locator('.photo-dialog')).toBeVisible();
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(500); // Nothing to wait for when the page rightly stays put
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 async function openFirstPhoto(page: Page): Promise<{ lightbox: Locator; title: Locator; titles: string[] }> {
   const thumbs = page.locator('.thumb-btn');
   const titles = await thumbs.evaluateAll((btns) => btns.map((btn) => (btn as HTMLElement).dataset['title'] ?? ''));
