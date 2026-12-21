@@ -71,6 +71,7 @@ This is a one-person project. The goal is to iterate quickly and verify the resu
 Plan and track work with the engineering skills configured under **Agent skills** below: specs and tickets go to GitHub Issues.
 
 - **Verify before finishing.** Run `npm run verify`. For anything visual, open the affected screenshots in `screenshots/` and look at them at both sizes.
+- **Land changes through a pull request.** `main` refuses direct pushes. CI runs the same checks as `verify` on every PR and must pass before it merges. CI saves the screenshots on each run but doesn't look at them, so still run `verify` locally and look at the screenshots yourself.
 - **Check visual changes in real Safari** with the `safari-mcp` tools, when available, at phone width (393px) and desktop width. Playwright's WebKit misses some things, such as background blur. This is Safari on the Mac, so touch, the collapsing toolbars and smoothness still need the user's iPhone: say so when a change affects them.
 - **Report briefly.** Say what a visitor will notice, whether `verify` passed, and show the relevant screenshots.
 
