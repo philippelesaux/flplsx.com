@@ -128,4 +128,4 @@ The site is hosted on Netlify. Every push to `main` triggers a deploy.
 
 Changes reach `main` only through pull requests. CI (GitHub Actions) runs the same checks as `npm run verify` on every PR, and a PR can't merge until they pass. Direct pushes to `main` are refused. The admin can merge a PR around a failing or stuck check, but only from the PR. So Netlify only deploys code that passed CI, unless a merge deliberately skipped it.
 
-Netlify builds with the Node version in `.nvmrc`, as CI does. A type error, or a bad id in `hero.json`, fails the build, and a failed build means no deploy.
+CI uses the Node version in `.nvmrc`. Netlify reads it too, unless a Node version is set in Netlify's settings. A type error, or a bad id in `hero.json`, fails the build, and a failed build means no deploy.

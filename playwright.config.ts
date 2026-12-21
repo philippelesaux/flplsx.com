@@ -7,6 +7,8 @@ const baseURL = `http://localhost:${port}`;
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  // A stray test.only would otherwise pass CI with most tests skipped.
+  forbidOnly: Boolean(process.env['CI']),
   reporter: 'list',
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [

@@ -27,6 +27,8 @@ jobs:
         with:
           path: .git/lfs
           key: lfs-${{ hashFiles('.lfs-objects') }}
+          # A new photo restores the last cache, so only the new objects are downloaded.
+          restore-keys: lfs-
       - name: Pull LFS photos
         run: git lfs pull
 
