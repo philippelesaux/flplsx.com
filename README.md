@@ -126,4 +126,6 @@ Specs and tickets are tracked in [GitHub Issues](https://github.com/philippelesa
 
 The site is hosted on Netlify. Every push to `main` triggers a deploy.
 
-Run `npm run verify` before merging to `main`. A type error, or a bad id in `hero.json`, fails the build, and the failed build means no deploy.
+Changes reach `main` only through pull requests. CI (GitHub Actions) runs the same checks as `npm run verify` on every PR, and a PR can't merge until they pass. Direct pushes to `main` are refused. The admin can merge a PR around a failing or stuck check, but only from the PR. So Netlify only deploys code that passed CI, unless a merge deliberately skipped it.
+
+CI uses the Node version in `.nvmrc`. Netlify reads it too, unless a Node version is set in Netlify's settings. A type error, or a bad id in `hero.json`, fails the build, and a failed build means no deploy.
