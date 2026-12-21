@@ -36,6 +36,7 @@ function buildGallery(images: ImageData[]): GalleryFixture {
     images.forEach(img => {
         const btn = document.createElement('button');
         btn.className = 'thumb-btn';
+        btn.dataset.photo = img.title;
         btn.dataset.display = img.display;
         btn.dataset.alt = img.alt;
         btn.dataset.title = img.title;
@@ -630,6 +631,123 @@ describe('Requirement: Closing lands on the photo that was on screen', () => {
         await flush();
         expect(thumbImgs[1]!.classList.contains('visible')).toBe(true);
         expect(thumbImgs[1]!.loading).toBe('eager');
+    });
+});
+
+describe('Requirement: Hero photos open the lightbox', () => {
+    // The hero shows photo C, then photo A
+    function openable(): GalleryFixture & { heroBtns: HTMLButtonElement[] } {
+        const gallery = buildGallery(TEST_IMAGES);
+        const heroEl = document.createElement('div');
+        const heroBtns = [TEST_IMAGES[2]!, TEST_IMAGES[0]!].map(img => {
+            const btn = document.createElement('button');
+            btn.className = 'photo-btn';
+            btn.dataset.photo = img.title;
+            heroEl.appendChild(btn);
+            return btn;
+        });
+        document.body.replaceChildren(heroEl, gallery.gridEl, gallery.dialog);
+        initGallery(gallery.gridEl, gallery.dialog, heroEl);
+        return { ...gallery, heroBtns };
+    }
+
+    let scrollIntoView: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        scrollIntoView = vi.fn();
+        HTMLElement.prototype.scrollIntoView = scrollIntoView as unknown as HTMLElement['scrollIntoView'];
+    });
+
+    afterEach(() => {
+        document.body.replaceChildren();
+        delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    });
+
+    it('Scenario: A hero photo opens, and next follows the gallery order', async () => {
+        const { heroBtns, dialog, dialogTitle, prevBtn } = openable();
+        heroBtns[0]!.click();
+        await flush();
+        expect(dialog.showModal).toHaveBeenCalled();
+        expect(dialogTitle.textContent).toBe('Title C');
+        prevBtn.click();
+        await flush();
+        expect(dialogTitle.textContent).toBe('Title B');
+    });
+
+    it('Scenario: Closing on the same photo returns to the hero without scrolling', async () => {
+        const { heroBtns, closeBtn } = openable();
+        // Partly off screen, which would make a thumbnail scroll into view
+        vi.spyOn(heroBtns[0]!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -200, 100, 100));
+        heroBtns[0]!.click();
+        await flush();
+        closeBtn.click();
+        await flush();
+        expect(document.activeElement).toBe(heroBtns[0]);
+        expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('Scenario: The photo grows out of the hero and shrinks back into it', async () => {
+        const { heroBtns, thumbBtns, closeBtn } = openable();
+        const nameOf = (el: HTMLElement): string => el.style.getPropertyValue('view-transition-name');
+        const setProperty = vi.spyOn(heroBtns[0]!.style, 'setProperty');
+        const thumbSetProperty = vi.spyOn(thumbBtns[2]!.style, 'setProperty');
+        syncVTMock();
+        heroBtns[0]!.click();
+        await flush();
+        expect(setProperty).toHaveBeenCalledTimes(1);
+        closeBtn.click();
+        await flush();
+        expect(setProperty).toHaveBeenCalledTimes(2);
+        expect(setProperty).toHaveBeenLastCalledWith('view-transition-name', 'active-photo');
+        expect(thumbSetProperty).not.toHaveBeenCalled();
+        expect(nameOf(heroBtns[0]!)).toBe('');
+    });
+
+    it('Scenario: Closing on another photo lands on its thumbnail, even if the hero has it too', async () => {
+        const { heroBtns, thumbBtns, nextBtn, closeBtn } = openable();
+        heroBtns[0]!.click();
+        await flush();
+        nextBtn.click();
+        await flush();
+        closeBtn.click();
+        await flush();
+        expect(document.activeElement).toBe(thumbBtns[0]);
+    });
+
+    it('Scenario: Coming back to the opened photo before closing returns to the hero', async () => {
+        const { heroBtns, nextBtn, prevBtn, closeBtn } = openable();
+        heroBtns[0]!.click();
+        await flush();
+        nextBtn.click();
+        await flush();
+        prevBtn.click();
+        await flush();
+        closeBtn.click();
+        await flush();
+        expect(document.activeElement).toBe(heroBtns[0]);
+    });
+
+    it('Scenario: A photo opened from the gallery closes to the gallery, even after one from the hero', async () => {
+        const { heroBtns, thumbBtns, closeBtn } = openable();
+        heroBtns[0]!.click();
+        await flush();
+        closeBtn.click();
+        await flush();
+        thumbBtns[2]!.click();
+        await flush();
+        closeBtn.click();
+        await flush();
+        expect(document.activeElement).toBe(thumbBtns[2]);
+    });
+
+    it('Scenario: The lightbox announces it is opening before the photo has loaded', () => {
+        const { heroBtns, dialog } = openable();
+        held.add(TEST_IMAGES[2]!.display);
+        const onOpen = vi.fn();
+        dialog.addEventListener('lightboxopen', onOpen);
+        heroBtns[0]!.click();
+        expect(onOpen).toHaveBeenCalledTimes(1);
+        expect(dialog.showModal).not.toHaveBeenCalled();
     });
 });
 

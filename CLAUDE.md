@@ -110,9 +110,9 @@ export function initContact(root: HTMLElement): () => void {
 </script>
 ```
 
-Factories with no listeners (e.g. `initHero`, which runs a `setInterval`) return a teardown that clears whatever they started.
+Factories that start something other than listeners (e.g. `initHero`, which runs a `setInterval`) return a teardown that clears that too.
 
-Factories may take more than one root when they coordinate elements (e.g. `initGallery(gridEl, dialog)`, `initNavigation(navEl, menuEl, heroEl)`). Optional elements are typed `Element | null` and queried without `!`.
+Factories may take more than one root when they coordinate elements (e.g. `initGallery(gridEl, dialog, heroEl)`, `initNavigation(navEl, menuEl, heroEl)`). Optional elements are typed `Element | null` and queried without `!`.
 
 **Why**: Injecting `root` instead of calling `document.querySelector` at module load time makes the script testable with Vitest + jsdom — tests pass in a controlled DOM tree.
 
@@ -122,7 +122,7 @@ Factories may take more than one root when they coordinate elements (e.g. `initG
 src/scripts/
   contact.ts          ← copy-email button (About page)
   gallery.ts          ← photo grid + expand dialog
-  hero.ts             ← hero carousel
+  hero.ts             ← hero slideshow (pauses on the lightbox's `lightboxopen` event, resumes on `close`)
   navigation.ts       ← mobile menu (hamburger)
   scroll-nav.ts       ← nav scrolled/hero-visible state (BaseLayout)
   test-setup.ts       ← shared Vitest setup (global stubs)
